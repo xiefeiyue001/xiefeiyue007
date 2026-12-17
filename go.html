@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>围棋 · 棋谱</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="index.html"><span class="brand-mark">棋</span>棋谱</a>
+    <nav class="nav">
+      <a href="index.html">首页</a>
+      <a href="xiangqi.html">象棋</a>
+      <a href="gomoku.html">五子棋</a>
+      <a href="go.html" class="cur">围棋</a>
+      <a href="checkers.html">跳棋</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="page-head">
+    <h1>围棋</h1>
+    <p>九路棋盘，贴目 6.5。你执黑先行，双方都「停一手」即终局数子。</p>
+  </div>
+
+  <div class="layout">
+    <div class="card board-holder">
+      <canvas id="board"></canvas>
+    </div>
+
+    <aside class="card">
+      <div class="panel-block">
+        <div class="panel-title">对局方式</div>
+        <div class="modes three">
+          <button class="mode-btn active" data-mode="ai">人机对弈</button>
+          <button class="mode-btn" data-mode="pvp">真人对战</button>
+          <button class="mode-btn" data-mode="end">残局对战</button>
+        </div>
+        <div id="endPick" style="display:none;margin-top:10px;">
+          <div class="panel-title" style="margin-bottom:8px;">选择残局</div>
+          <div class="modes three" id="endList"></div>
+        </div>
+      </div>
+
+      <div class="panel-block">
+        <div class="status-box"><span class="dot black" id="turnDot"></span><span id="status">黑棋走棋</span></div>
+        <div class="btn-row" style="margin-top:12px;">
+          <button class="btn btn-primary" id="restart">重新开始</button>
+          <button class="btn btn-ghost" id="pass">停一手</button>
+        </div>
+      </div>
+
+      <div class="panel-block">
+        <div class="meta-row"><span>手数</span><b id="moveNo">0</b></div>
+        <div class="meta-row"><span>提子（黑 / 白）</span><b id="capInfo">0 / 0</b></div>
+      </div>
+
+      <div class="panel-block">
+        <div class="hint" id="hint">点击交叉点落子，包围对方棋子可提掉。一手不落可直接停一手。</div>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  var N = 9;
+  var CELL = 44, PAD = 34;
+  var W = PAD * 2 + CELL * (N - 1);
+  var H = W;
+  var KOMI = 6.5;
+
+  var PRESETS = [
+    {
+      name: '提二子',
+      hint: '白棋二子只剩一口气，黑棋下在断点上即可提掉。',
+      stones: [[3, 4, 2], [2, 4, 2], [3, 5, 1], [2, 5, 1], [3, 3, 1], [2, 3, 1], [1, 4, 1], [4, 4, 1]],
+      turn: 1
+    },
+    {
+      name: '双打吃',
+      hint: '黑棋一子可同时打吃白棋两块，看准那个要点。',
+      stones: [[5, 4, 2], [4, 5, 2], [3, 4, 2], [4, 3, 2], [6, 4, 1], [3, 5, 1], [5, 3, 1], [2, 4, 1], [6, 5, 2]],
+      turn: 1
+    },
+    {
+      name: '补断',
+      hint: '黑棋两块棋在左侧断开，白棋已断点埋下，先补断。',
+      stones: [[4, 2, 1], [3, 2, 1], [5, 2, 1], [4, 4, 2], [3, 4, 2], [5, 4, 2], [4, 3, 2], [2, 3, 1], [6, 3, 1]],
+      turn: 1
+    }
+  ];
+
+  var cv = document.getElementById('board');
+  var ctx = cv.getContext('2d');
+  var statusEl = document.getElementById('status');
+  var turnDot = document.getElementById('turnDot');
+  var moveEl = document.getElementById('moveNo');
+  var capEl = document.getElementById('capInfo');
+  var hintEl = document.getElementById('hint');
+  var endPick = document.getElementById('endPick');
+  var endList = document.getElementById('endList');
+
+  var state = {
+    bd: [],
+    turn: 1,
+    mode: 'ai',
+    preset: 0,
+    last: -1,
+    moveNo: 0,
+    capsB: 0,
+    capsW: 0,
+    over: false,
+    thinking: false,
+    passes: 0,
+    prevKey: '',
+    history: []
+  };
+
+  function idx(r, c) { return r * N + c; }
+  function rowOf(i) { return (i / N) | 0; }
+  function colOf(i) { return i % N; }
+  function inB(r, c) { return r >= 0 && r < N && c >= 0 && c < N; }
+
+  var NB = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+
+  function emptyBoard() { return new Array(N * N).fill(0); }
+
+  function fit() {
+    var dpr = window.devicePixelRatio || 1;
+    cv.width = W * dpr;
+    cv.height = H * dpr;
+    cv.style.width = W + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function px(c) { return PAD + c * CELL; }
+  function py(r) { return PAD + r * CELL; }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    var g = ctx.createLinearGradient(0, 0, W, H);
+    g.addColorStop(0, '#f2dfbd');
+    g.addColorStop(1, '#e0c79d');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.strokeStyle = '#8f7549';
+    ctx.lineWidth = 1.1;
+    for (var i = 0; i < N; i++) {
+      ctx.beginPath(); ctx.moveTo(px(0), py(i)); ctx.lineTo(px(N - 1), py(i)); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(px(i), py(0)); ctx.lineTo(px(i), py(N - 1)); ctx.stroke();
+    }
+
+    ctx.fillStyle = '#6f5a36';
+    [[2, 2], [2, 6], [6, 2], [6, 6], [4, 4]].forEach(function (s) {
+      ctx.beginPath();
+      ctx.arc(px(s[1]), py(s[0]), 3.4, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    for (var k = 0; k < N * N; k++) {
+      var v = state.bd[k];
+      if (!v) continue;
+      var x = px(colOf(k)), y = py(rowOf(k)), rad = CELL * 0.44;
+      ctx.beginPath();
+      ctx.arc(x + 1.5, y + 2, rad, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(60, 45, 30, .26)';
+      ctx.fill();
+      var gg = ctx.createRadialGradient(x - rad * 0.35, y - rad * 0.4, rad * 0.1, x, y, rad);
+      if (v === 1) { gg.addColorStop(0, '#5a626e'); gg.addColorStop(1, '#11141a'); }
+      else { gg.addColorStop(0, '#ffffff'); gg.addColorStop(1, '#d7d8dc'); }
+      ctx.fillStyle = gg;
+      ctx.beginPath();
+      ctx.arc(x, y, rad, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    if (state.last >= 0) {
+      var v2 = state.bd[state.last];
+      ctx.strokeStyle = v2 === 1 ? '#e0473c' : '#d8452f';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(px(colOf(state.last)), py(rowOf(state.last)), CELL * 0.52, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  }
+
+  function setStatus(t, cls) {
+    statusEl.textContent = t;
+    turnDot.className = 'dot' + (cls ? ' ' + cls : '');
+  }
+
+  function updateMeta() {
+    moveEl.textContent = state.moveNo;
+    capEl.textContent = (state.capsB + state.capsW) + ' （' + state.capsW + ' / ' + state.capsB + '）';
+  }
+
+  /* ---------- 气与提子 ---------- */
+  function groupOf(bd, start) {
+    var color = bd[start];
+    if (!color) return { stones: [], libs: [] };
+    var stack = [start], seen = {}, stones = [], libs = [], libSeen = {};
+    seen[start] = 1;
+    while (stack.length) {
+      var i = stack.pop();
+      stones.push(i);
+      var r = rowOf(i), c = colOf(i);
+      for (var d = 0; d < 4; d++) {
+        var rr = r + NB[d][0], cc = c + NB[d][1];
+        if (!inB(rr, cc)) continue;
+        var j = idx(rr, cc);
+        if (bd[j] === 0) {
+          if (!libSeen[j]) { libSeen[j] = 1; libs.push(j); }
+        } else if (bd[j] === color && !seen[j]) {
+          seen[j] = 1;
+          stack.push(j);
+        }
+      }
+    }
+    return { stones: stones, libs: libs };
+  }
+
+  function boardKey(bd) {
+    return bd.join('');
+  }
+
+  function tryPlay(bd, i, color) {
+    if (bd[i] !== 0) return null;
+    var nb = bd.slice();
+    nb[i] = color;
+    var op = color === 1 ? 2 : 1;
+    var captured = [];
+    var r = rowOf(i), c = colOf(i);
+    for (var d = 0; d < 4; d++) {
+      var rr = r + NB[d][0], cc = c + NB[d][1];
+      if (!inB(rr, cc)) continue;
+      var j = idx(rr, cc);
+      if (nb[j] !== op) continue;
+      var grp = groupOf(nb, j);
+      if (!grp.libs.length) {
+        grp.stones.forEach(function (s) { nb[s] = 0; captured.push(s); });
+      }
+    }
+    var mine = groupOf(nb, i);
+    if (!mine.libs.length) return null;
+    if (captured.length === 0 && boardKey(nb) === state.prevKey) return null;
+    return { board: nb, captured: captured };
+  }
+
+  /* ---------- 数子 ---------- */
+  function countScore(bd) {
+    var b = 0, w = 0, seen = {}, blackArea = 0, whiteArea = 0;
+    for (var i = 0; i < N * N; i++) {
+      if (bd[i] === 1) blackArea++;
+      else if (bd[i] === 2) whiteArea++;
+    }
+    for (var k = 0; k < N * N; k++) {
+      if (bd[k] !== 0 || seen[k]) continue;
+      var stack = [k], comp = [], libs = {}, libSeen = {};
+      seen[k] = 1;
+      var touchBlack = false, touchWhite = false;
+      while (stack.length) {
+        var p = stack.pop();
+        comp.push(p);
+        var r = rowOf(p), c = colOf(p);
+        for (var d = 0; d < 4; d++) {
+          var rr = r + NB[d][0], cc = c + NB[d][1];
+          if (!inB(rr, cc)) continue;
+          var j = idx(rr, cc);
+          if (bd[j] === 1) touchBlack = true;
+          else if (bd[j] === 2) touchWhite = true;
+          else if (!seen[j]) { seen[j] = 1; stack.push(j); }
+        }
+      }
+      if (touchBlack && !touchWhite) blackArea += comp.length;
+      else if (touchWhite && !touchBlack) whiteArea += comp.length;
+    }
+    b = blackArea;
+    w = whiteArea + KOMI;
+    return { black: b, white: w, diff: b - w };
+  }
+
+  /* ---------- AI ---------- */
+  function aiMove() {
+    var me = state.turn, op = me === 1 ? 2 : 1;
+    var best = -1, bestScore = -1e9;
+    for (var i = 0; i < N * N; i++) {
+      if (state.bd[i]) continue;
+      if (!hasNeighbor(state.bd, i, 2)) continue;
+      var res = tryPlay(state.bd, i, me);
+      if (!res) continue;
+      var s = 0;
+      s += res.captured.length * 24;
+      var mine = groupOf(res.board, i);
+      s += Math.min(mine.libs.length, 5) * 3.4;
+      var theirs = [];
+      var r = rowOf(i), c = colOf(i);
+      for (var d = 0; d < 4; d++) {
+        var rr = r + NB[d][0], cc = c + NB[d][1];
+        if (!inB(rr, cc)) continue;
+        var j = idx(rr, cc);
+        if (res.board[j] !== op) continue;
+        var g2 = groupOf(res.board, j);
+        if (g2.libs.length === 1) s += 7;
+        else if (g2.libs.length === 2) s += 2;
+      }
+      var adjEnemy = 0, adjEmpty = 0;
+      for (var d2 = 0; d2 < 4; d2++) {
+        var r2 = r + NB[d2][0], c2 = c + NB[d2][1];
+        if (!inB(r2, c2)) continue;
+        var j2 = idx(r2, c2);
+        if (res.board[j2] === op) adjEnemy++;
+        if (res.board[j2] === 0) adjEmpty++;
+      }
+      s -= adjEnemy * 1.4;
+      s -= adjEmpty * 0.5;
+      if (mine.libs.length < 2) s -= 46;
+      var edge = Math.min(r, c, N - 1 - r, N - 1 - c);
+      if (edge === 0) s -= 5;
+      else if (edge === 1) s -= 1.5;
+      var stars = [[2, 2], [2, 6], [6, 2], [6, 6], [4, 4]];
+      for (var q = 0; q < stars.length; q++) {
+        if (stars[q][0] === r && stars[q][1] === c) s += 6;
+      }
+      s += Math.random() * 2;
+      if (s > bestScore) { bestScore = s; best = i; }
+    }
+    if (best < 0) {
+      for (var k = 0; k < N * N; k++) {
+        if (state.bd[k]) continue;
+        var res2 = tryPlay(state.bd, k, me);
+        if (res2) return k;
+      }
+      return -2;
+    }
+    return best;
+  }
+
+  function hasNeighbor(bd, i, rad) {
+    var r = rowOf(i), c = colOf(i);
+    for (var dr = -rad; dr <= rad; dr++) {
+      for (var dc = -rad; dc <= rad; dc++) {
+        if (!dr && !dc) continue;
+        var rr = r + dr, cc = c + dc;
+        if (inB(rr, cc) && bd[idx(rr, cc)]) return true;
+      }
+    }
+    return false;
+  }
+
+  /* ---------- 对局控制 ---------- */
+  function newGame(presetIndex) {
+    state.over = false;
+    state.thinking = false;
+    state.last = -1;
+    state.moveNo = 0;
+    state.capsB = 0;
+    state.capsW = 0;
+    state.passes = 0;
+    state.prevKey = '';
+    state.history = [];
+
+    if (state.mode === 'end') {
+      var p = PRESETS[presetIndex == null ? state.preset : presetIndex];
+      state.preset = presetIndex == null ? state.preset : presetIndex;
+      state.bd = emptyBoard();
+      p.stones.forEach(function (s) { state.bd[idx(s[0], s[1])] = s[2]; });
+      state.turn = p.turn;
+      state.moveNo = p.stones.length;
+      hintEl.textContent = p.hint;
+      setStatus('残局：' + p.name + ' · 黑先', 'black');
+    } else {
+      state.bd = emptyBoard();
+      state.turn = 1;
+      hintEl.textContent = state.mode === 'ai'
+        ? '点击交叉点落子。你执黑，AI 执白，贴目 6.5。'
+        : '两人共用一台设备轮流落子，黑先白后。';
+      setStatus('黑棋走棋', 'black');
+    }
+    draw();
+    updateMeta();
+    maybeAI();
+  }
+
+  function cellFromEvent(e) {
+    var rect = cv.getBoundingClientRect();
+    var scale = rect.width / W;
+    var x = (e.clientX - rect.left) / scale;
+    var y = (e.clientY - rect.top) / scale;
+    var c = Math.round((x - PAD) / CELL);
+    var r = Math.round((y - PAD) / CELL);
+    if (!inB(r, c)) return -1;
+    var dx = x - px(c), dy = y - py(r);
+    if (Math.sqrt(dx * dx + dy * dy) > CELL * 0.5) return -1;
+    return idx(r, c);
+  }
+
+  function humanTurn() {
+    if (state.over || state.thinking) return false;
+    if (state.mode === 'pvp') return true;
+    return state.turn === 1;
+  }
+
+  cv.addEventListener('click', function (e) {
+    if (!humanTurn()) return;
+    var i = cellFromEvent(e);
+    if (i < 0) return;
+    play(i);
+  });
+
+  function play(i) {
+    var res = tryPlay(state.bd, i, state.turn);
+    if (!res) {
+      hintEl.textContent = '这里不能下：已有子、自杀或打劫。';
+      return;
+    }
+    state.history.push({
+      bd: state.bd, turn: state.turn, moveNo: state.moveNo,
+      capsB: state.capsB, capsW: state.capsW, last: state.last,
+      passes: state.passes, prevKey: state.prevKey
+    });
+
+    state.prevKey = boardKey(state.bd);
+    state.bd = res.board;
+    if (res.captured.length) {
+      if (state.turn === 1) state.capsB += res.captured.length;
+      else state.capsW += res.captured.length;
+      hintEl.textContent = (state.turn === 1 ? '黑棋' : '白棋') + '提子 ' + res.captured.length + ' 颗。';
+    } else if (!hintEl.textContent) {
+      hintEl.textContent = '点击交叉点落子。';
+    } else if (hintEl.textContent.indexOf('不能下') < 0) {
+      hintEl.textContent = (state.turn === 1 ? '黑棋' : '白棋') + '落子。';
+    }
+    state.last = i;
+    state.moveNo++;
+    state.passes = 0;
+    state.turn = state.turn === 1 ? 2 : 1;
+    draw();
+    updateMeta();
+    setStatus((state.turn === 1 ? '黑棋' : '白棋') + '走棋', state.turn === 1 ? 'black' : '');
+    maybeAI();
+  }
+
+  function doPass() {
+    if (state.over || state.thinking) return;
+    if (state.mode !== 'pvp' && state.turn !== 1) return;
+    state.history.push({
+      bd: state.bd, turn: state.turn, moveNo: state.moveNo,
+      capsB: state.capsB, capsW: state.capsW, last: state.last,
+      passes: state.passes, prevKey: state.prevKey
+    });
+    state.passes++;
+    state.last = -1;
+    state.turn = state.turn === 1 ? 2 : 1;
+    state.moveNo++;
+    if (state.passes >= 2) {
+      endGame();
+      return;
+    }
+    hintEl.textContent = (state.turn === 1 ? '黑棋' : '白棋') + '停一手，对方接着下。';
+    setStatus((state.turn === 1 ? '黑棋' : '白棋') + '走棋', state.turn === 1 ? 'black' : '');
+    draw();
+    updateMeta();
+    maybeAI();
+  }
+
+  function endGame() {
+    state.over = true;
+    var sc = countScore(state.bd);
+    var txt;
+    if (Math.abs(sc.diff) < 0.01) txt = '和棋（' + sc.black + ' : ' + sc.white + '）';
+    else if (sc.diff > 0) txt = '黑棋胜 ' + sc.diff.toFixed(1) + ' 目（' + sc.black + ' : ' + sc.white + '）';
+    else txt = '白棋胜 ' + Math.abs(sc.diff).toFixed(1) + ' 目（' + sc.black + ' : ' + sc.white + '）';
+    setStatus('终局 · ' + txt, sc.diff > 0 ? 'black' : '');
+    hintEl.textContent = '双方停手，按数子法计算：黑 ' + sc.black + ' 目，白 ' + sc.white + ' 目（含贴目 6.5）。';
+    draw();
+  }
+
+  function maybeAI() {
+    if (state.over) return;
+    if (state.mode !== 'ai' && state.mode !== 'end') return;
+    if (state.turn !== 2) return;
+    state.thinking = true;
+    setStatus('AI 思考中…', 'warn');
+    setTimeout(function () {
+      if (state.over) { state.thinking = false; return; }
+      var m = aiMove();
+      state.thinking = false;
+      if (m === -2) { doPass(); return; }
+      if (m < 0) { doPass(); return; }
+      play(m);
+    }, 60);
+  }
+
+  document.querySelectorAll('.mode-btn[data-mode]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      document.querySelectorAll('.mode-btn[data-mode]').forEach(function (b) { b.classList.remove('active'); });
+      btn.classList.add('active');
+      state.mode = btn.dataset.mode;
+      endPick.style.display = state.mode === 'end' ? 'block' : 'none';
+      if (state.mode === 'end') state.preset = 0;
+      renderEndList();
+      newGame(state.preset);
+    });
+  });
+
+  function renderEndList() {
+    endList.innerHTML = '';
+    PRESETS.forEach(function (p, i) {
+      var b = document.createElement('button');
+      b.className = 'mode-btn' + (i === state.preset ? ' active' : '');
+      b.textContent = p.name;
+      b.addEventListener('click', function () {
+        state.preset = i;
+        renderEndList();
+        newGame(i);
+      });
+      endList.appendChild(b);
+    });
+  }
+
+  document.getElementById('restart').addEventListener('click', function () {
+    newGame(state.preset);
+  });
+
+  document.getElementById('pass').addEventListener('click', doPass);
+
+  fit();
+  renderEndList();
+  newGame(0);
+  window.addEventListener('resize', function () { draw(); });
+})();
+</script>
+</body>
+</html>
