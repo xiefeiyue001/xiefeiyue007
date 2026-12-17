@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>跳棋 · 棋谱</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="index.html"><span class="brand-mark">棋</span>棋谱</a>
+    <nav class="nav">
+      <a href="index.html">首页</a>
+      <a href="xiangqi.html">象棋</a>
+      <a href="gomoku.html">五子棋</a>
+      <a href="go.html">围棋</a>
+      <a href="checkers.html" class="cur">跳棋</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="page-head">
+    <h1>跳棋</h1>
+    <p>六角星盘 121 孔。你执红（下方），先把十子搬进对面星角即胜。</p>
+  </div>
+
+  <div class="layout">
+    <div class="card board-holder">
+      <canvas id="board"></canvas>
+    </div>
+
+    <aside class="card">
+      <div class="panel-block">
+        <div class="panel-title">对局方式</div>
+        <div class="modes three">
+          <button class="mode-btn active" data-mode="ai">人机对弈</button>
+          <button class="mode-btn" data-mode="pvp">真人对战</button>
+          <button class="mode-btn" data-mode="end">残局对战</button>
+        </div>
+        <div id="endPick" style="display:none;margin-top:10px;">
+          <div class="panel-title" style="margin-bottom:8px;">选择残局</div>
+          <div class="modes three" id="endList"></div>
+        </div>
+      </div>
+
+      <div class="panel-block">
+        <div class="status-box"><span class="dot red" id="turnDot"></span><span id="status">红方走棋</span></div>
+        <div class="btn-row" style="margin-top:12px;">
+          <button class="btn btn-primary" id="restart">重新开始</button>
+          <button class="btn btn-ghost" id="undo">悔一步</button>
+        </div>
+      </div>
+
+      <div class="panel-block">
+        <div class="meta-row"><span>回合</span><b id="moveNo">0</b></div>
+        <div class="meta-row"><span>红到位</span><b id="progRed">0 / 10</b></div>
+        <div class="meta-row"><span>蓝到位</span><b id="progBlue">0 / 10</b></div>
+      </div>
+
+      <div class="panel-block">
+        <div class="hint" id="hint">点自己的棋子选中，绿点处可走。沿直线跳过邻子可连跳，一次回合只走一次。</div>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  var S = 32, DY = S * 0.866, PAD_Y = 32;
+  var W = 544, H = Math.round(PAD_Y * 2 + 16 * DY);
+  var R = 11;
+  var LENS = [1, 2, 3, 4, 7, 10, 13, 16, 9, 16, 13, 10, 7, 4, 3, 2, 1];
+
+  var PRESETS = [
+    {
+      name: '三子争先',
+      hint: '每方三子，都在冲向对面星角的路上，先打通跳线的一步更占便宜。',
+      red: [[13, 0], [12, 1], [11, 0]],
+      blue: [[3, 0], [2, 1], [1, 0]],
+      total: 3
+    },
+    {
+      name: '两子突围',
+      hint: '每方两子，中间有空档可一跳千里，找能一次跨过两子的路线。',
+      red: [[10, 0], [10, 2]],
+      blue: [[6, 0], [6, 2]],
+      total: 2
+    },
+    {
+      name: '四子收官',
+      hint: '每方四子已接近终点，就差把最后几步腾出位置。',
+      red: [[8, 1], [7, 0], [7, 2], [6, 1]],
+      blue: [[8, 0], [9, 1], [9, 3], [10, 0]],
+      total: 4
+    }
+  ];
+
+  var cv = document.getElementById('board');
+  var ctx = cv.getContext('2d');
+  var statusEl = document.getElementById('status');
+  var turnDot = document.getElementById('turnDot');
+  var moveEl = document.getElementById('moveNo');
+  var prEl = document.getElementById('progRed');
+  var pbEl = document.getElementById('progBlue');
+  var hintEl = document.getElementById('hint');
+  var endPick = document.getElementById('endPick');
+  var endList = document.getElementById('endList');
+
+  /* ---------- 棋盘构建 ---------- */
+  var holes = [];
+  var hmap = {};
+  var adj = [];
+
+  (function build() {
+    for (var b = 0; b < LENS.length; b++) {
+      var n = LENS[b];
+      for (var a = -n + 1; a <= n - 1; a += 2) {
+        var i = holes.length;
+        holes.push({
+          a: a, b: b,
+          x: W / 2 + a * (S / 2),
+          y: PAD_Y + b * DY
+        });
+        hmap[a + '_' + b] = i;
+      }
+    }
+    var VEC = [[2, 0], [-2, 0], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+    for (var k = 0; k < holes.length; k++) {
+      var h = holes[k], list = [];
+      for (var v = 0; v < VEC.length; v++) {
+        var key = (h.a + VEC[v][0]) + '_' + (h.b + VEC[v][1]);
+        if (key in hmap) list.push({ to: hmap[key], v: VEC[v] });
+      }
+      adj.push(list);
+    }
+  })();
+
+  function isTop(i) { return holes[i].b <= 3; }
+  function isBottom(i) { return holes[i].b >= 13; }
+
+  function bfsFrom(pred) {
+    var dist = new Array(holes.length).fill(999);
+    var q = [];
+    for (var i = 0; i < holes.length; i++) {
+      if (pred(i)) { dist[i] = 0; q.push(i); }
+    }
+    for (var h = 0; h < q.length; h++) {
+      var cur = q[h];
+      for (var k = 0; k < adj[cur].length; k++) {
+        var nx = adj[cur][k].to;
+        if (dist[nx] > dist[cur] + 1) { dist[nx] = dist[cur] + 1; q.push(nx); }
+      }
+    }
+    return dist;
+  }
+
+  var distTop = bfsFrom(isTop);
+  var distBottom = bfsFrom(isBottom);
+
+  var state = {
+    bd: [],
+    turn: 1,
+    mode: 'ai',
+    preset: 0,
+    total: 10,
+    selected: -1,
+    targets: [],
+    last: -1,
+    moveNo: 0,
+    over: false,
+    thinking: false,
+    history: []
+  };
+
+  function fit() {
+    var dpr = window.devicePixelRatio || 1;
+    cv.width = W * dpr;
+    cv.height = H * dpr;
+    cv.style.width = W + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  /* ---------- 走法 ---------- */
+  function reaches(from) {
+    var out = [], seen = {};
+    for (var k = 0; k < adj[from].length; k++) {
+      var nx = adj[from][k].to;
+      if (!state.bd[nx] && !seen[nx]) { seen[nx] = 1; out.push(nx); }
+    }
+    var stack = [from], visited = {};
+    visited[from] = 1;
+    while (stack.length) {
+      var cur = stack.pop();
+      for (var j = 0; j < adj[cur].length; j++) {
+        var mid = adj[cur][j].to;
+        if (!state.bd[mid]) continue;
+        var d = adj[cur][j].v;
+        var key = (holes[mid].a + d[0]) + '_' + (holes[mid].b + d[1]);
+        if (!(key in hmap)) continue;
+        var dest = hmap[key];
+        if (state.bd[dest] || visited[dest]) continue;
+        visited[dest] = 1;
+        if (!seen[dest]) { seen[dest] = 1; out.push(dest); }
+        stack.push(dest);
+      }
+    }
+    return out;
+  }
+
+  function countHome(side) {
+    var n = 0;
+    for (var i = 0; i < holes.length; i++) {
+      if (state.bd[i] !== side) continue;
+      if (side === 1 ? isTop(i) : isBottom(i)) n++;
+    }
+    return n;
+  }
+
+  /* ---------- 绘制 ---------- */
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    var g = ctx.createLinearGradient(0, 0, W, H);
+    g.addColorStop(0, '#151a24');
+    g.addColorStop(1, '#10131b');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+
+    for (var i = 0; i < holes.length; i++) {
+      var h = holes[i];
+      ctx.beginPath();
+      ctx.arc(h.x, h.y, R + 2, 0, Math.PI * 2);
+      ctx.fillStyle = '#1c2230';
+      ctx.fill();
+      ctx.strokeStyle = '#2b3346';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+
+    [1, 2].forEach(function (side) {
+      ctx.beginPath();
+      var any = false;
+      for (var i = 0; i < holes.length; i++) {
+        var h = holes[i];
+        if (side === 1 ? isTop(i) : isBottom(i)) {
+          if (!any) { ctx.moveTo(h.x, h.y); any = true; }
+          else ctx.lineTo(h.x, h.y);
+        }
+      }
+    });
+
+    state.targets.forEach(function (t) {
+      var h = holes[t];
+      ctx.beginPath();
+      ctx.arc(h.x, h.y, R - 3, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(70, 201, 139, .55)';
+      ctx.fill();
+    });
+
+    for (var k = 0; k < holes.length; k++) {
+      var v = state.bd[k];
+      if (!v) continue;
+      var hh = holes[k];
+      var gg = ctx.createRadialGradient(hh.x - 3, hh.y - 4, 2, hh.x, hh.y, R);
+      if (v === 1) {
+        gg.addColorStop(0, '#ff8a7e');
+        gg.addColorStop(1, '#c0392b');
+      } else {
+        gg.addColorStop(0, '#8fb8ff');
+        gg.addColorStop(1, '#2f5fd0');
+      }
+      ctx.beginPath();
+      ctx.arc(hh.x, hh.y, R, 0, Math.PI * 2);
+      ctx.fillStyle = gg;
+      ctx.fill();
+      ctx.strokeStyle = v === 1 ? 'rgba(255,180,170,.5)' : 'rgba(170,200,255,.45)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+
+    if (state.selected >= 0) {
+      var s = holes[state.selected];
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, R + 5, 0, Math.PI * 2);
+      ctx.strokeStyle = '#7c9cff';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+    }
+
+    if (state.last >= 0) {
+      var l = holes[state.last];
+      ctx.beginPath();
+      ctx.arc(l.x, l.y, R + 4, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(240, 164, 74, .85)';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+    }
+  }
+
+  function setStatus(t, cls) {
+    statusEl.textContent = t;
+    turnDot.className = 'dot' + (cls ? ' ' + cls : '');
+  }
+
+  function updateMeta() {
+    moveEl.textContent = state.moveNo;
+    prEl.textContent = countHome(1) + ' / ' + state.total;
+    pbEl.textContent = countHome(2) + ' / ' + state.total;
+  }
+
+  /* ---------- 对局控制 ---------- */
+  function newGame(presetIndex) {
+    state.over = false;
+    state.thinking = false;
+    state.selected = -1;
+    state.targets = [];
+    state.last = -1;
+    state.moveNo = 0;
+    state.history = [];
+    state.bd = new Array(holes.length).fill(0);
+    state.turn = 1;
+
+    if (state.mode === 'end') {
+      var p = PRESETS[presetIndex == null ? state.preset : presetIndex];
+      state.preset = presetIndex == null ? state.preset : presetIndex;
+      state.total = p.total;
+      p.red.forEach(function (q) { state.bd[hmap[q[0] + '_' + q[1]]] = 1; });
+      p.blue.forEach(function (q) { state.bd[hmap[q[0] + '_' + q[1]]] = 2; });
+      hintEl.textContent = p.hint;
+      setStatus('残局：' + p.name + ' · 红先', 'red');
+    } else {
+      state.total = 10;
+      for (var b = 13; b <= 16; b++) {
+        var n = LENS[b];
+        for (var a = -n + 1; a <= n - 1; a += 2) state.bd[hmap[a + '_' + b]] = 1;
+      }
+      for (var b2 = 0; b2 <= 3; b2++) {
+        var n2 = LENS[b2];
+        for (var a2 = -n2 + 1; a2 <= n2 - 1; a2 += 2) state.bd[hmap[a2 + '_' + b2]] = 2;
+      }
+      hintEl.textContent = state.mode === 'ai'
+        ? '点自己的红子选中，绿点处可走。你执红在下，AI 执蓝在上。'
+        : '两人共用一台设备轮流走，红方在下先行。';
+      setStatus('红方走棋', 'red');
+    }
+    draw();
+    updateMeta();
+    maybeAI();
+  }
+
+  function holeFromEvent(e) {
+    var rect = cv.getBoundingClientRect();
+    var scale = rect.width / W;
+    var x = (e.clientX - rect.left) / scale;
+    var y = (e.clientY - rect.top) / scale;
+    var best = -1, bestD = 1e9;
+    for (var i = 0; i < holes.length; i++) {
+      var dx = x - holes[i].x, dy = y - holes[i].y;
+      var d = Math.sqrt(dx * dx + dy * dy);
+      if (d < bestD) { bestD = d; best = i; }
+    }
+    return bestD <= R + 7 ? best : -1;
+  }
+
+  function humanTurn() {
+    if (state.over || state.thinking) return false;
+    if (state.mode === 'pvp') return true;
+    return state.turn === 1;
+  }
+
+  cv.addEventListener('click', function (e) {
+    if (!humanTurn()) return;
+    var i = holeFromEvent(e);
+    if (i < 0) return;
+
+    if (state.selected >= 0 && state.targets.indexOf(i) >= 0) {
+      doMove(state.selected, i);
+      return;
+    }
+    if (state.bd[i] === state.turn) {
+      state.selected = i;
+      state.targets = reaches(i);
+      draw();
+    } else {
+      state.selected = -1;
+      state.targets = [];
+      draw();
+    }
+  });
+
+  function doMove(from, to) {
+    state.history.push({ bd: state.bd.slice(), turn: state.turn, moveNo: state.moveNo, last: state.last });
+    state.bd[to] = state.bd[from];
+    state.bd[from] = 0;
+    state.last = to;
+    state.moveNo++;
+    state.selected = -1;
+    state.targets = [];
+    draw();
+    updateMeta();
+    if (!checkEnd()) {
+      state.turn = state.turn === 1 ? 2 : 1;
+      setStatus(state.turn === 1 ? '红方走棋' : '蓝方走棋', state.turn === 1 ? 'red' : '');
+      maybeAI();
+    }
+  }
+
+  function checkEnd() {
+    var r = countHome(1), b = countHome(2);
+    if (r >= state.total) {
+      state.over = true;
+      setStatus('红方全部到位，胜！', 'red');
+      hintEl.textContent = '红方先把全部棋子搬进对面星角，本局结束。';
+      draw();
+      return true;
+    }
+    if (b >= state.total) {
+      state.over = true;
+      setStatus('蓝方全部到位，胜！', '');
+      hintEl.textContent = '蓝方先把全部棋子搬进对面星角，本局结束。';
+      draw();
+      return true;
+    }
+    return false;
+  }
+
+  /* ---------- AI ---------- */
+  function aiMove() {
+    var me = state.turn, dist = me === 1 ? distTop : distBottom;
+    var best = -1, bestS = -1e9;
+    for (var i = 0; i < holes.length; i++) {
+      if (state.bd[i] !== me) continue;
+      var tg = reaches(i);
+      for (var k = 0; k < tg.length; k++) {
+        var t = tg[k];
+        var s = (dist[i] - dist[t]) * 10;
+        if (me === 1 ? isTop(t) : isBottom(t)) s += 6;
+        s += Math.random() * 1.6;
+        if (s > bestS) { bestS = s; best = i * 1000 + t; }
+      }
+    }
+    if (best < 0) return null;
+    return { from: Math.floor(best / 1000), to: best % 1000 };
+  }
+
+  function maybeAI() {
+    if (state.over) return;
+    if (state.mode !== 'ai' && state.mode !== 'end') return;
+    if (state.turn !== 2) return;
+    state.thinking = true;
+    setStatus('AI 思考中…', 'warn');
+    setTimeout(function () {
+      if (state.over) { state.thinking = false; return; }
+      var m = aiMove();
+      state.thinking = false;
+      if (!m) {
+        state.turn = 1;
+        setStatus('红方走棋', 'red');
+        return;
+      }
+      doMove(m.from, m.to);
+    }, 60);
+  }
+
+  document.querySelectorAll('.mode-btn[data-mode]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      document.querySelectorAll('.mode-btn[data-mode]').forEach(function (b) { b.classList.remove('active'); });
+      btn.classList.add('active');
+      state.mode = btn.dataset.mode;
+      endPick.style.display = state.mode === 'end' ? 'block' : 'none';
+      if (state.mode === 'end') state.preset = 0;
+      renderEndList();
+      newGame(state.preset);
+    });
+  });
+
+  function renderEndList() {
+    endList.innerHTML = '';
+    PRESETS.forEach(function (p, i) {
+      var b = document.createElement('button');
+      b.className = 'mode-btn' + (i === state.preset ? ' active' : '');
+      b.textContent = p.name;
+      b.addEventListener('click', function () {
+        state.preset = i;
+        renderEndList();
+        newGame(i);
+      });
+      endList.appendChild(b);
+    });
+  }
+
+  document.getElementById('restart').addEventListener('click', function () {
+    newGame(state.preset);
+  });
+
+  document.getElementById('undo').addEventListener('click', function () {
+    if (state.thinking) return;
+    var need = (state.mode === 'ai' || state.mode === 'end') ? 2 : 1;
+    for (var k = 0; k < need; k++) {
+      var h = state.history.pop();
+      if (!h) break;
+      state.bd = h.bd;
+      state.turn = h.turn;
+      state.moveNo = h.moveNo;
+      state.last = h.last;
+    }
+    state.over = false;
+    state.selected = -1;
+    state.targets = [];
+    draw();
+    updateMeta();
+    setStatus(state.turn === 1 ? '红方走棋' : '蓝方走棋', state.turn === 1 ? 'red' : '');
+  });
+
+  fit();
+  renderEndList();
+  newGame(0);
+  window.addEventListener('resize', function () { draw(); });
+})();
+</script>
+</body>
+</html>
