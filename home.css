@@ -21,7 +21,7 @@ body.home .nav a.cur { color: #fff; background: linear-gradient(135deg, #347f6c,
 
 /* ---------- 轮播 ---------- */
 .carousel {
-  position: relative; margin: 26px 0 16px;
+  position: relative; margin: 26px 0 22px;
   border-radius: 26px; overflow: hidden; isolation: isolate;
   box-shadow: 0 30px 64px -34px rgba(31,42,55,.42);
   background: #f4ede1;
@@ -89,16 +89,6 @@ body.home .nav a.cur { color: #fff; background: linear-gradient(135deg, #347f6c,
 }
 .cs-dot.on { width: 24px; background: #24303f; }
 
-/* ---------- 数据条 ---------- */
-.stat-strip { display: flex; flex-wrap: wrap; gap: 10px; margin: 4px 0 22px; }
-.stat-strip span {
-  font-size: 13px; color: #5d6773;
-  background: rgba(255,255,255,.78); border: 1px solid rgba(31,42,55,.07);
-  border-radius: 12px; padding: 8px 15px;
-  box-shadow: 0 8px 18px -14px rgba(31,42,55,.6);
-}
-.stat-strip b { color: #1f2a37; font-size: 15px; margin-right: 5px; }
-
 /* ---------- 卡片 ---------- */
 body.home .hub-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
 @media (max-width: 760px) { body.home .hub-grid { grid-template-columns: 1fr; } }
@@ -145,7 +135,6 @@ body.home .site-foot { border-top-color: rgba(31,42,55,.1); color: #7d8693; }
 body.home .foot-item b { color: #2b3644; }
 body.home .foot-num { color: #2b7a68; }
 body.home .foot-sep { background: rgba(31,42,55,.12); }
-body.home .foot-muted { color: #9aa3ae; }
 
 @media (max-width: 760px) {
   .cs-slide { min-height: 300px; padding: 28px 24px 54px 26px; }
