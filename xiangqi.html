@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>象棋 · 棋谱</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="index.html"><span class="brand-mark">棋</span>棋谱</a>
+    <nav class="nav">
+      <a href="index.html">首页</a>
+      <a href="xiangqi.html" class="cur">象棋</a>
+      <a href="gomoku.html">五子棋</a>
+      <a href="go.html">围棋</a>
+      <a href="checkers.html">跳棋</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="page-head">
+    <h1>象棋</h1>
+    <p>红先黑后，九纵十横。人机对弈执红，AI 用三步搜索应招。</p>
+  </div>
+
+  <div class="layout">
+    <div class="card board-holder">
+      <canvas id="board"></canvas>
+    </div>
+
+    <aside class="card">
+      <div class="panel-block">
+        <div class="panel-title">对局方式</div>
+        <div class="modes three">
+          <button class="mode-btn active" data-mode="ai">人机对弈</button>
+          <button class="mode-btn" data-mode="pvp">真人对战</button>
+          <button class="mode-btn" data-mode="end">残局对战</button>
+        </div>
+        <div id="endPick" style="display:none;margin-top:10px;">
+          <div class="panel-title" style="margin-bottom:8px;">选择残局</div>
+          <div class="modes three" id="endList"></div>
+        </div>
+      </div>
+
+      <div class="panel-block">
+        <div class="status-box"><span class="dot red" id="turnDot"></span><span id="status">红方走棋</span></div>
+        <div class="btn-row" style="margin-top:12px;">
+          <button class="btn btn-primary" id="restart">重新开始</button>
+          <button class="btn btn-ghost" id="undo">悔一步</button>
+        </div>
+      </div>
+
+      <div class="panel-block">
+        <div class="meta-row"><span>回合</span><b id="moves">0</b></div>
+        <div class="meta-row"><span>上一步</span><b id="lastMove">—</b></div>
+        <div class="meta-row"><span>被吃棋子</span><b id="capCount">0</b></div>
+      </div>
+
+      <div class="panel-block">
+        <div class="hint" id="hint">点自己的棋子选中，再点落点走棋。红棋在下，先走。</div>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  var COLS = 9, ROWS = 10;
+  var CELL = 56, PAD = 36;
+  var W = PAD * 2 + CELL * (COLS - 1);
+  var H = PAD * 2 + CELL * (ROWS - 1);
+
+  var CH = {
+    r: { K: '帅', A: '仕', B: '相', N: '马', R: '车', C: '炮', P: '兵' },
+    b: { K: '将', A: '士', B: '象', N: '马', R: '车', C: '炮', P: '卒' }
+  };
+  var VAL = { K: 0, R: 900, N: 400, C: 450, A: 120, B: 120, P: 100 };
+
+  var START = [
+    'rnbakabnr',
+    '.........',
+    '.c.....c.',
+    'p.p.p.p.p',
+    '.........',
+    '.........',
+    'P.P.P.P.P',
+    '.C.....C.',
+    '.........',
+    'RNBAKABNR'
+  ];
+
+  var PRESETS = [
+    {
+      name: '单车擒士',
+      hint: '单车对单士：先控住肋道，把将逼出中路再吃士。',
+      pieces: [[9, 4, 'K', 'r'], [5, 1, 'R', 'r'], [0, 4, 'K', 'b'], [1, 4, 'A', 'b']]
+    },
+    {
+      name: '双车错',
+      hint: '双车错杀：两车在两侧交替叫将，黑将落不回中路。',
+      pieces: [[9, 4, 'K', 'r'], [7, 0, 'R', 'r'], [7, 8, 'R', 'r'], [0, 4, 'K', 'b'], [3, 4, 'P', 'b']]
+    },
+    {
+      name: '车马冷着',
+      hint: '车马配合：车控住一侧，马跳到卧槽位形成杀势。',
+      pieces: [[9, 4, 'K', 'r'], [3, 0, 'R', 'r'], [6, 6, 'N', 'r'], [0, 4, 'K', 'b'], [1, 4, 'A', 'b']]
+    }
+  ];
+
+  var cv = document.getElementById('board');
+  var ctx = cv.getContext('2d');
+  var statusEl = document.getElementById('status');
+  var turnDot = document.getElementById('turnDot');
+  var movesEl = document.getElementById('moves');
+  var lastEl = document.getElementById('lastMove');
+  var capEl = document.getElementById('capCount');
+  var hintEl = document.getElementById('hint');
+  var endPick = document.getElementById('endPick');
+  var endList = document.getElementById('endList');
+
+  var state = {
+    bd: [],
+    turn: 'r',
+    mode: 'ai',
+    preset: 0,
+    selected: -1,
+    targets: [],
+    last: null,
+    moveNo: 0,
+    caps: [],
+    over: false,
+    thinking: false,
+    history: []
+  };
+
+  /* ---------- 基础工具 ---------- */
+  function inB(r, c) { return r >= 0 && r < ROWS && c >= 0 && c < COLS; }
+  function idx(r, c) { return r * COLS + c; }
+  function rowOf(i) { return (i / COLS) | 0; }
+  function colOf(i) { return i % COLS; }
+  function other(s) { return s === 'r' ? 'b' : 'r'; }
+  function inPalace(r, c, side) {
+    if (c < 3 || c > 5) return false;
+    return side === 'r' ? (r >= 7) : (r <= 2);
+  }
+
+  function parseRows(rows) {
+    var bd = new Array(ROWS * COLS).fill(null);
+    for (var r = 0; r < ROWS; r++) {
+      for (var c = 0; c < COLS; c++) {
+        var ch = rows[r][c];
+        if (ch === '.') continue;
+        var side = ch === ch.toUpperCase() ? 'r' : 'b';
+        bd[idx(r, c)] = { t: ch.toUpperCase(), s: side };
+      }
+    }
+    return bd;
+  }
+
+  function buildPreset(p) {
+    var bd = new Array(ROWS * COLS).fill(null);
+    p.pieces.forEach(function (q) {
+      bd[idx(q[0], q[1])] = { t: q[2], s: q[3] };
+    });
+    return bd;
+  }
+
+  function apply(bd, m) {
+    var nb = bd.slice();
+    nb[m[1]] = nb[m[0]];
+    nb[m[0]] = null;
+    return nb;
+  }
+
+  /* ---------- 走子生成 ---------- */
+  var ORTHO = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+  var DIAG = [[-1, -1], [-1, 1], [1, -1], [1, 1]];
+  var HORSE = [
+    [-2, -1, -1, 0], [-2, 1, -1, 0], [2, -1, 1, 0], [2, 1, 1, 0],
+    [-1, -2, 0, -1], [1, -2, 0, -1], [-1, 2, 0, 1], [1, 2, 0, 1]
+  ];
+
+  function pseudo(bd, side, out) {
+    out = out || [];
+    for (var i = 0; i < bd.length; i++) {
+      var p = bd[i];
+      if (!p || p.s !== side) continue;
+      var r = rowOf(i), c = colOf(i), k, rr, cc, j, q;
+      if (p.t === 'R' || p.t === 'C') {
+        for (k = 0; k < 4; k++) {
+          var dr = ORTHO[k][0], dc = ORTHO[k][1];
+          rr = r + dr; cc = c + dc;
+          var screen = false;
+          while (inB(rr, cc)) {
+            j = idx(rr, cc); q = bd[j];
+            if (!q) {
+              if (!screen) out.push([i, j]);
+            } else if (!screen) {
+              if (p.t === 'R') { if (q.s !== side) out.push([i, j]); break; }
+              screen = true;
+            } else {
+              if (q.s !== side) out.push([i, j]);
+              break;
+            }
+            rr += dr; cc += dc;
+          }
+        }
+      } else if (p.t === 'N') {
+        for (k = 0; k < 8; k++) {
+          var h = HORSE[k];
+          rr = r + h[0]; cc = c + h[1];
+          if (!inB(rr, cc)) continue;
+          var lr = r + h[2], lc = c + h[3];
+          if (bd[idx(lr, lc)]) continue;
+          j = idx(rr, cc);
+          if (!bd[j] || bd[j].s !== side) out.push([i, j]);
+        }
+      } else if (p.t === 'B') {
+        for (k = 0; k < 4; k++) {
+          rr = r + DIAG[k][0] * 2; cc = c + DIAG[k][1] * 2;
+          if (!inB(rr, cc)) continue;
+          if (bd[idx(r + DIAG[k][0], c + DIAG[k][1])]) continue;
+          if (side === 'r' && rr < 5) continue;
+          if (side === 'b' && rr > 4) continue;
+          j = idx(rr, cc);
+          if (!bd[j] || bd[j].s !== side) out.push([i, j]);
+        }
+      } else if (p.t === 'A') {
+        for (k = 0; k < 4; k++) {
+          rr = r + DIAG[k][0]; cc = c + DIAG[k][1];
+          if (!inB(rr, cc) || !inPalace(rr, cc, side)) continue;
+          j = idx(rr, cc);
+          if (!bd[j] || bd[j].s !== side) out.push([i, j]);
+        }
+      } else if (p.t === 'K') {
+        for (k = 0; k < 4; k++) {
+          rr = r + ORTHO[k][0]; cc = c + ORTHO[k][1];
+          if (!inB(rr, cc) || !inPalace(rr, cc, side)) continue;
+          j = idx(rr, cc);
+          if (!bd[j] || bd[j].s !== side) out.push([i, j]);
+        }
+      } else if (p.t === 'P') {
+        var fwd = side === 'r' ? -1 : 1;
+        rr = r + fwd;
+        if (inB(rr, c)) {
+          j = idx(rr, c);
+          if (!bd[j] || bd[j].s !== side) out.push([i, j]);
+        }
+        var crossed = side === 'r' ? r <= 4 : r >= 5;
+        if (crossed) {
+          [-1, 1].forEach(function (dc2) {
+            var cc2 = c + dc2;
+            if (!inB(r, cc2)) return;
+            var jj = idx(r, cc2);
+            if (!bd[jj] || bd[jj].s !== side) out.push([i, jj]);
+          });
+        }
+      }
+    }
+    return out;
+  }
+
+  function findKing(bd, side) {
+    for (var i = 0; i < bd.length; i++) {
+      var p = bd[i];
+      if (p && p.t === 'K' && p.s === side) return i;
+    }
+    return -1;
+  }
+
+  /* 判断 sq 是否被 by 方攻击 */
+  function attacked(bd, sq, by) {
+    var r = rowOf(sq), c = colOf(sq), k, rr, cc, j, p, i;
+    for (k = 0; k < 4; k++) {
+      var dr = ORTHO[k][0], dc = ORTHO[k][1];
+      rr = r + dr; cc = c + dc;
+      var screen = false;
+      while (inB(rr, cc)) {
+        j = idx(rr, cc); p = bd[j];
+        if (p) {
+          if (!screen) {
+            if (p.s === by && (p.t === 'R' || p.t === 'K')) {
+              if (p.t === 'R') return true;
+              if (Math.abs(rr - r) + Math.abs(cc - c) === 1) return true;
+            }
+            screen = true;
+          } else {
+            if (p.s === by && p.t === 'C') return true;
+            break;
+          }
+        }
+        rr += dr; cc += dc;
+      }
+    }
+    for (k = 0; k < 8; k++) {
+      var h = HORSE[k];
+      var hr = r + h[0], hc = c + h[1];
+      if (!inB(hr, hc)) continue;
+      p = bd[idx(hr, hc)];
+      if (!p || p.s !== by || p.t !== 'N') continue;
+      var legR, legC;
+      if (Math.abs(h[0]) === 2) { legR = r + h[0] / 2; legC = c + h[1]; }
+      else { legR = r + h[0]; legC = c + h[1] / 2; }
+      if (!bd[idx(legR, legC)]) return true;
+    }
+    if (by === 'r') {
+      p = inB(r + 1, c) ? bd[idx(r + 1, c)] : null;
+      if (p && p.s === 'r' && p.t === 'P') return true;
+      for (i = -1; i <= 1; i += 2) {
+        if (!inB(r, c + i)) continue;
+        var q = bd[idx(r, c + i)];
+        if (q && q.s === 'r' && q.t === 'P' && r <= 4) return true;
+      }
+    } else {
+      p = inB(r - 1, c) ? bd[idx(r - 1, c)] : null;
+      if (p && p.s === 'b' && p.t === 'P') return true;
+      for (i = -1; i <= 1; i += 2) {
+        if (!inB(r, c + i)) continue;
+        var q2 = bd[idx(r, c + i)];
+        if (q2 && q2.s === 'b' && q2.t === 'P' && r >= 5) return true;
+      }
+    }
+    return false;
+  }
+
+  /* 将帅照面 */
+  function kingsFace(bd) {
+    var rk = findKing(bd, 'r'), bk = findKing(bd, 'b');
+    if (rk < 0 || bk < 0) return false;
+    if (colOf(rk) !== colOf(bk)) return false;
+    var c = colOf(rk);
+    var r1 = Math.min(rowOf(rk), rowOf(bk)), r2 = Math.max(rowOf(rk), rowOf(bk));
+    for (var r = r1 + 1; r < r2; r++) {
+      if (bd[idx(r, c)]) return false;
+    }
+    return true;
+  }
+
+  function inCheck(bd, side) {
+    var k = findKing(bd, side);
+    if (k < 0) return true;
+    if (attacked(bd, k, other(side))) return true;
+    return kingsFace(bd);
+  }
+
+  function legalMoves(bd, side) {
+    var ps = pseudo(bd, side), out = [];
+    for (var i = 0; i < ps.length; i++) {
+      var nb = apply(bd, ps[i]);
+      if (!inCheck(nb, side)) out.push(ps[i]);
+    }
+    return out;
+  }
+
+  /* ---------- 评估与搜索 ---------- */
+  function evaluate(bd, side) {
+    var s = 0;
+    for (var i = 0; i < bd.length; i++) {
+      var p = bd[i];
+      if (!p) continue;
+      var v = VAL[p.t];
+      if (p.t === 'P') {
+        var r = rowOf(i);
+        if (p.s === 'r') v += (r <= 4 ? 40 : 0) + (6 - r) * 5;
+        else v += (r >= 5 ? 40 : 0) + (r - 3) * 5;
+      }
+      s += p.s === side ? v : -v;
+    }
+    return s;
+  }
+
+  var nodes = 0, deadline = 0;
+
+  function capVal(bd, m) {
+    var q = bd[m[1]];
+    return q ? VAL[q.t] : 0;
+  }
+
+  function negamax(bd, side, depth, alpha, beta) {
+    nodes++;
+    if ((nodes & 511) === 0 && Date.now() > deadline) return evaluate(bd, side);
+    var moves = legalMoves(bd, side);
+    if (!moves.length) return -100000 - depth;
+    if (depth <= 0) return evaluate(bd, side);
+    moves.sort(function (a, b) { return capVal(bd, b) - capVal(bd, a); });
+    var best = -Infinity;
+    for (var i = 0; i < moves.length; i++) {
+      var nb = apply(bd, moves[i]);
+      var sc = -negamax(nb, other(side), depth - 1, -beta, -alpha);
+      if (sc > best) best = sc;
+      if (best > alpha) alpha = best;
+      if (alpha >= beta) break;
+    }
+    return best;
+  }
+
+  function findBest(bd, side) {
+    nodes = 0;
+    deadline = Date.now() + 1000;
+    var moves = legalMoves(bd, side);
+    if (!moves.length) return null;
+    moves.sort(function (a, b) { return capVal(bd, b) - capVal(bd, a); });
+    var best = moves[0], bestScore = -Infinity;
+    for (var d = 1; d <= 3; d++) {
+      var localBest = null, localScore = -Infinity, alpha = -Infinity;
+      var ordered = best ? [best].concat(moves.filter(function (m) { return m !== best; })) : moves;
+      for (var i = 0; i < ordered.length; i++) {
+        var nb = apply(bd, ordered[i]);
+        var sc = -negamax(nb, other(side), d - 1, -Infinity, -alpha);
+        if (sc > localScore) { localScore = sc; localBest = ordered[i]; }
+        if (sc > alpha) alpha = sc;
+        if (Date.now() > deadline) break;
+      }
+      if (localBest) { best = localBest; bestScore = localScore; }
+      if (Date.now() > deadline) break;
+    }
+    return best;
+  }
+
+  /* ---------- 绘制 ---------- */
+  function fit() {
+    var dpr = window.devicePixelRatio || 1;
+    cv.width = W * dpr;
+    cv.height = H * dpr;
+    cv.style.width = W + 'px';
+    cv.style.maxWidth = '100%';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function px(c) { return PAD + c * CELL; }
+  function py(r) { return PAD + r * CELL; }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+
+    var g = ctx.createLinearGradient(0, 0, W, H);
+    g.addColorStop(0, '#efdcbb');
+    g.addColorStop(1, '#dcbd8f');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.strokeStyle = '#8b6f47';
+    ctx.lineWidth = 1.4;
+    for (var r = 0; r < ROWS; r++) {
+      ctx.beginPath();
+      ctx.moveTo(px(0), py(r));
+      ctx.lineTo(px(COLS - 1), py(r));
+      ctx.stroke();
+    }
+    for (var c = 0; c < COLS; c++) {
+      if (c === 0 || c === COLS - 1) {
+        ctx.beginPath();
+        ctx.moveTo(px(c), py(0));
+        ctx.lineTo(px(c), py(ROWS - 1));
+        ctx.stroke();
+      } else {
+        ctx.beginPath();
+        ctx.moveTo(px(c), py(0));
+        ctx.lineTo(px(c), py(4));
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(px(c), py(5));
+        ctx.lineTo(px(c), py(ROWS - 1));
+        ctx.stroke();
+      }
+    }
+
+    ctx.beginPath(); ctx.moveTo(px(3), py(0)); ctx.lineTo(px(5), py(2)); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(px(5), py(0)); ctx.lineTo(px(3), py(2)); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(px(3), py(7)); ctx.lineTo(px(5), py(9)); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(px(5), py(7)); ctx.lineTo(px(3), py(9)); ctx.stroke();
+
+    ctx.lineWidth = 2.6;
+    ctx.strokeStyle = '#7a5f3a';
+    ctx.strokeRect(px(0) - 7, py(0) - 7, CELL * (COLS - 1) + 14, CELL * (ROWS - 1) + 14);
+
+    ctx.fillStyle = 'rgba(122, 95, 58, .78)';
+    ctx.font = '600 20px "PingFang SC", "Microsoft YaHei", serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    var my = (py(4) + py(5)) / 2;
+    ctx.fillText('楚  河', px(2), my);
+    ctx.fillText('汉  界', px(6), my);
+
+    if (state.last) {
+      [state.last[0], state.last[1]].forEach(function (i) {
+        ctx.strokeStyle = 'rgba(60, 120, 220, .75)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(px(colOf(i)) - 24, py(rowOf(i)) - 24, 48, 48);
+      });
+    }
+
+    for (var i = 0; i < state.bd.length; i++) {
+      var p = state.bd[i];
+      if (!p) continue;
+      drawPiece(rowOf(i), colOf(i), p);
+    }
+
+    state.targets.forEach(function (t) {
+      var rr = rowOf(t), cc = colOf(t);
+      if (state.bd[t]) {
+        ctx.strokeStyle = 'rgba(214, 60, 60, .9)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(px(cc), py(rr), 24, 0, Math.PI * 2);
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = 'rgba(60, 120, 220, .55)';
+        ctx.beginPath();
+        ctx.arc(px(cc), py(rr), 7, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    });
+
+    if (state.selected >= 0) {
+      ctx.strokeStyle = '#1f6feb';
+      ctx.lineWidth = 3.4;
+      ctx.beginPath();
+      ctx.arc(px(colOf(state.selected)), py(rowOf(state.selected)), 25, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  }
+
+  function drawPiece(r, c, p) {
+    var x = px(c), y = py(r), rad = 24;
+    var gg = ctx.createRadialGradient(x - 6, y - 8, 4, x, y, rad);
+    gg.addColorStop(0, '#fffaf0');
+    gg.addColorStop(1, '#efdfc2');
+    ctx.fillStyle = gg;
+    ctx.beginPath();
+    ctx.arc(x, y, rad, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = p.s === 'r' ? '#b04a3c' : '#3b3f4a';
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(x, y, rad - 4, 0, Math.PI * 2);
+    ctx.strokeStyle = p.s === 'r' ? 'rgba(176,74,60,.45)' : 'rgba(59,63,74,.4)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    ctx.fillStyle = p.s === 'r' ? '#b03a2e' : '#22262e';
+    ctx.font = '700 25px "PingFang SC", "KaiTi", "Microsoft YaHei", serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(CH[p.s][p.t], x, y + 1);
+  }
+
+  /* ---------- 交互 ---------- */
+  function setStatus(text, cls) {
+    statusEl.textContent = text;
+    turnDot.className = 'dot' + (cls ? ' ' + cls : '');
+  }
+
+  function updateMeta() {
+    movesEl.textContent = Math.ceil(state.moveNo / 2);
+    capEl.textContent = state.caps.length;
+    if (state.caps.length) {
+      capEl.title = state.caps.join(' ');
+    }
+    if (state.last) {
+      lastEl.textContent = posName(state.last[0]) + ' → ' + posName(state.last[1]);
+    } else {
+      lastEl.textContent = '—';
+    }
+  }
+
+  function posName(i) {
+    var txt = '一二三四五六七八九';
+    var r = rowOf(i), c = colOf(i);
+    var col = state.turn === 'r' ? txt[8 - c] : txt[c];
+    return col + (r + 1);
+  }
+
+  function newGame(presetIndex) {
+    state.over = false;
+    state.thinking = false;
+    state.selected = -1;
+    state.targets = [];
+    state.last = null;
+    state.moveNo = 0;
+    state.caps = [];
+    state.turn = 'r';
+    state.history = [];
+
+    if (state.mode === 'end') {
+      var p = PRESETS[presetIndex == null ? state.preset : presetIndex];
+      state.preset = presetIndex == null ? state.preset : presetIndex;
+      state.bd = buildPreset(p);
+      hintEl.textContent = p.hint;
+      setStatus('残局：' + p.name + ' · 红先', 'red');
+    } else {
+      state.bd = parseRows(START);
+      hintEl.textContent = state.mode === 'ai'
+        ? '点自己的棋子选中，再点落点走棋。你执红先行，AI 执黑。'
+        : '两人共用一台设备轮流走棋，红先黑后。';
+      setStatus('红方走棋', 'red');
+    }
+    draw();
+    updateMeta();
+    maybeAI();
+  }
+
+  function cellFromEvent(e) {
+    var rect = cv.getBoundingClientRect();
+    var scale = rect.width / W;
+    var x = (e.clientX - rect.left) / scale;
+    var y = (e.clientY - rect.top) / scale;
+    var c = Math.round((x - PAD) / CELL);
+    var r = Math.round((y - PAD) / CELL);
+    if (!inB(r, c)) return -1;
+    var dx = x - px(c), dy = y - py(r);
+    if (Math.sqrt(dx * dx + dy * dy) > CELL * 0.48) return -1;
+    return idx(r, c);
+  }
+
+  function humanTurn() {
+    if (state.over || state.thinking) return false;
+    if (state.mode === 'pvp') return true;
+    return state.turn === 'r';
+  }
+
+  cv.addEventListener('click', function (e) {
+    if (!humanTurn()) return;
+    var i = cellFromEvent(e);
+    if (i < 0) return;
+
+    if (state.selected >= 0 && state.targets.indexOf(i) >= 0) {
+      doMove(state.selected, i);
+      return;
+    }
+    var p = state.bd[i];
+    if (p && p.s === state.turn) {
+      state.selected = i;
+      state.targets = pseudo(state.bd, state.turn)
+        .filter(function (m) { return m[0] === i && !inCheck(apply(state.bd, m), state.turn); })
+        .map(function (m) { return m[1]; });
+      draw();
+    } else {
+      state.selected = -1;
+      state.targets = [];
+      draw();
+    }
+  });
+
+  function doMove(from, to) {
+    var target = state.bd[to];
+    if (target) state.caps.push(CH[target.s][target.t]);
+
+    state.history.push({ bd: state.bd, turn: state.turn, moveNo: state.moveNo, caps: state.caps.slice(), last: state.last });
+    state.bd = apply(state.bd, [from, to]);
+    state.turn = other(state.turn);
+    state.moveNo++;
+    state.last = [from, to];
+    state.selected = -1;
+    state.targets = [];
+    draw();
+    updateMeta();
+    if (!checkEnd()) maybeAI();
+  }
+
+  function checkEnd() {
+    var side = state.turn;
+    var moves = legalMoves(state.bd, side);
+    var checked = inCheck(state.bd, side);
+    if (!moves.length) {
+      state.over = true;
+      var winner = other(side);
+      var name = winner === 'r' ? '红方' : '黑方';
+      setStatus(checked ? '将死！' + name + '胜' : '困毙！' + name + '胜', winner === 'r' ? 'red' : 'black');
+      hintEl.textContent = checked ? '对方被将死，本局结束。可点「重新开始」再来一局。' : '对方无子可动，按象棋规则困毙判负。';
+      draw();
+      return true;
+    }
+    setStatus((side === 'r' ? '红方' : '黑方') + '走棋' + (checked ? ' · 被将军' : ''), checked ? 'warn' : (side === 'r' ? 'red' : 'black'));
+    if (checked) {
+      hintEl.textContent = (side === 'r' ? '红方' : '黑方') + '被将军，必须先应将。';
+    }
+    return false;
+  }
+
+  function maybeAI() {
+    if (state.over) return;
+    if (state.mode !== 'ai' && state.mode !== 'end') return;
+    if (state.turn !== 'b') return;
+    state.thinking = true;
+    setStatus('AI 思考中…', 'warn');
+    setTimeout(function () {
+      if (state.over) { state.thinking = false; return; }
+      var m = findBest(state.bd, 'b');
+      state.thinking = false;
+      if (!m) { checkEnd(); return; }
+      doMove(m[0], m[1]);
+    }, 40);
+  }
+
+  document.querySelectorAll('.mode-btn[data-mode]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      document.querySelectorAll('.mode-btn[data-mode]').forEach(function (b) { b.classList.remove('active'); });
+      btn.classList.add('active');
+      state.mode = btn.dataset.mode;
+      endPick.style.display = state.mode === 'end' ? 'block' : 'none';
+      if (state.mode === 'end') state.preset = 0;
+      renderEndList();
+      newGame(state.preset);
+    });
+  });
+
+  function renderEndList() {
+    endList.innerHTML = '';
+    PRESETS.forEach(function (p, i) {
+      var b = document.createElement('button');
+      b.className = 'mode-btn' + (i === state.preset ? ' active' : '');
+      b.textContent = p.name;
+      b.addEventListener('click', function () {
+        state.preset = i;
+        renderEndList();
+        newGame(i);
+      });
+      endList.appendChild(b);
+    });
+  }
+
+  document.getElementById('restart').addEventListener('click', function () {
+    newGame(state.preset);
+  });
+
+  document.getElementById('undo').addEventListener('click', function () {
+    if (state.thinking) return;
+    var need = (state.mode === 'ai' || state.mode === 'end') ? 2 : 1;
+    for (var k = 0; k < need; k++) {
+      var h = state.history.pop();
+      if (!h) break;
+      state.bd = h.bd;
+      state.turn = h.turn;
+      state.moveNo = h.moveNo;
+      state.caps = h.caps;
+      state.last = h.last;
+    }
+    state.over = false;
+    state.selected = -1;
+    state.targets = [];
+    draw();
+    updateMeta();
+    checkEnd();
+  });
+
+  fit();
+  renderEndList();
+  newGame(0);
+  window.addEventListener('resize', function () { draw(); });
+})();
+</script>
+</body>
+</html>
