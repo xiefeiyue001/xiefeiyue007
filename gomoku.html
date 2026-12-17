@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>五子棋 · 棋谱</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="index.html"><span class="brand-mark">棋</span>棋谱</a>
+    <nav class="nav">
+      <a href="index.html">首页</a>
+      <a href="xiangqi.html">象棋</a>
+      <a href="gomoku.html" class="cur">五子棋</a>
+      <a href="go.html">围棋</a>
+      <a href="checkers.html">跳棋</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="page-head">
+    <h1>五子棋</h1>
+    <p>十五路棋盘，无禁手。你执黑先行，AI 执白。</p>
+  </div>
+
+  <div class="layout">
+    <div class="card board-holder">
+      <canvas id="board"></canvas>
+    </div>
+
+    <aside class="card">
+      <div class="panel-block">
+        <div class="panel-title">对局方式</div>
+        <div class="modes three">
+          <button class="mode-btn active" data-mode="ai">人机对弈</button>
+          <button class="mode-btn" data-mode="pvp">真人对战</button>
+          <button class="mode-btn" data-mode="end">残局对战</button>
+        </div>
+        <div id="endPick" style="display:none;margin-top:10px;">
+          <div class="panel-title" style="margin-bottom:8px;">选择残局</div>
+          <div class="modes three" id="endList"></div>
+        </div>
+      </div>
+
+      <div class="panel-block">
+        <div class="status-box"><span class="dot black" id="turnDot"></span><span id="status">黑棋走棋</span></div>
+        <div class="btn-row" style="margin-top:12px;">
+          <button class="btn btn-primary" id="restart">重新开始</button>
+          <button class="btn btn-ghost" id="undo">悔一步</button>
+        </div>
+      </div>
+
+      <div class="panel-block">
+        <div class="meta-row"><span>手数</span><b id="moveNo">0</b></div>
+        <div class="meta-row"><span>上一步</span><b id="lastMove">—</b></div>
+      </div>
+
+      <div class="panel-block">
+        <div class="hint" id="hint">交叉点落子，横竖斜任意方向连成五子即胜。黑棋在下，先走。</div>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  var N = 15;
+  var CELL = 34, PAD = 26;
+  var W = PAD * 2 + CELL * (N - 1);
+  var H = W;
+
+  var PRESETS = [
+    {
+      name: '一线成五',
+      hint: '黑棋下方四子连成一线，再补一子即可成五。',
+      stones: [[7, 4, 1], [7, 5, 1], [7, 6, 1], [7, 7, 1], [6, 4, 2], [6, 5, 2], [8, 6, 2]],
+      turn: 1
+    },
+    {
+      name: '四三杀',
+      hint: '黑棋斜线已四连，同时还有一条三连，找能同时冲杀的点。',
+      stones: [[5, 5, 1], [6, 6, 1], [7, 7, 1], [8, 8, 1], [5, 8, 1], [5, 9, 1], [4, 7, 2], [6, 7, 2], [7, 9, 2], [9, 9, 2]],
+      turn: 1
+    },
+    {
+      name: '双活三',
+      hint: '黑棋两个方向都是活三，先手在握，找出双威胁的点。',
+      stones: [[7, 5, 1], [7, 6, 1], [7, 7, 1], [5, 7, 1], [6, 7, 1], [6, 5, 2], [8, 6, 2], [6, 8, 2], [4, 7, 2]],
+      turn: 1
+    }
+  ];
+
+  var cv = document.getElementById('board');
+  var ctx = cv.getContext('2d');
+  var statusEl = document.getElementById('status');
+  var turnDot = document.getElementById('turnDot');
+  var moveEl = document.getElementById('moveNo');
+  var lastEl = document.getElementById('lastMove');
+  var hintEl = document.getElementById('hint');
+  var endPick = document.getElementById('endPick');
+  var endList = document.getElementById('endList');
+
+  var state = {
+    bd: [],
+    turn: 1,
+    mode: 'ai',
+    preset: 0,
+    last: -1,
+    moveNo: 0,
+    over: false,
+    thinking: false,
+    history: []
+  };
+
+  var DIRS = [[0, 1], [1, 0], [1, 1], [1, -1]];
+
+  function idx(r, c) { return r * N + c; }
+  function rowOf(i) { return (i / N) | 0; }
+  function colOf(i) { return i % N; }
+  function inB(r, c) { return r >= 0 && r < N && c >= 0 && c < N; }
+
+  function emptyBoard() {
+    var b = new Array(N * N).fill(0);
+    return b;
+  }
+
+  function fit() {
+    var dpr = window.devicePixelRatio || 1;
+    cv.width = W * dpr;
+    cv.height = H * dpr;
+    cv.style.width = W + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function px(c) { return PAD + c * CELL; }
+  function py(r) { return PAD + r * CELL; }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    var g = ctx.createLinearGradient(0, 0, W, H);
+    g.addColorStop(0, '#f0dcb8');
+    g.addColorStop(1, '#ddc198');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.strokeStyle = '#9c8158';
+    ctx.lineWidth = 1;
+    for (var i = 0; i < N; i++) {
+      ctx.beginPath();
+      ctx.moveTo(px(0), py(i));
+      ctx.lineTo(px(N - 1), py(i));
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(px(i), py(0));
+      ctx.lineTo(px(i), py(N - 1));
+      ctx.stroke();
+    }
+
+    ctx.fillStyle = '#7a6242';
+    [[3, 3], [3, 11], [11, 3], [11, 11], [7, 7]].forEach(function (s) {
+      ctx.beginPath();
+      ctx.arc(px(s[1]), py(s[0]), 3.6, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    for (var k = 0; k < N * N; k++) {
+      var v = state.bd[k];
+      if (!v) continue;
+      var r = rowOf(k), c = colOf(k);
+      var x = px(c), y = py(r), rad = CELL * 0.42;
+      ctx.beginPath();
+      ctx.arc(x + 1.5, y + 2, rad, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(60, 45, 30, .28)';
+      ctx.fill();
+
+      var gg = ctx.createRadialGradient(x - rad * 0.35, y - rad * 0.4, rad * 0.1, x, y, rad);
+      if (v === 1) {
+        gg.addColorStop(0, '#5c6470');
+        gg.addColorStop(1, '#12151a');
+      } else {
+        gg.addColorStop(0, '#ffffff');
+        gg.addColorStop(1, '#d8d9dd');
+      }
+      ctx.fillStyle = gg;
+      ctx.beginPath();
+      ctx.arc(x, y, rad, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = v === 1 ? 'rgba(0,0,0,.5)' : 'rgba(140,140,150,.65)';
+      ctx.lineWidth = 0.8;
+      ctx.stroke();
+    }
+
+    if (state.last >= 0) {
+      ctx.strokeStyle = '#e0473c';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(px(colOf(state.last)), py(rowOf(state.last)), CELL * 0.5, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  }
+
+  function setStatus(t, cls) {
+    statusEl.textContent = t;
+    turnDot.className = 'dot' + (cls ? ' ' + cls : '');
+  }
+
+  function updateMeta() {
+    moveEl.textContent = state.moveNo;
+    lastEl.textContent = state.last >= 0 ? ('(' + (rowOf(state.last) + 1) + ', ' + (colOf(state.last) + 1) + ')') : '—';
+  }
+
+  /* ---------- 胜负判定 ---------- */
+  function winAt(bd, i, p) {
+    var r = rowOf(i), c = colOf(i);
+    for (var d = 0; d < 4; d++) {
+      var cnt = 1;
+      var line = [i];
+      for (var s = -1; s <= 1; s += 2) {
+        var rr = r + DIRS[d][0] * s, cc = c + DIRS[d][1] * s;
+        while (inB(rr, cc) && bd[idx(rr, cc)] === p) {
+          cnt++;
+          line.push(idx(rr, cc));
+          rr += DIRS[d][0] * s;
+          cc += DIRS[d][1] * s;
+        }
+      }
+      if (cnt >= 5) return line;
+    }
+    return null;
+  }
+
+  /* ---------- AI ---------- */
+  var SCORE = {
+    five: 100000000,
+    openFour: 120000,
+    four: 12000,
+    openThree: 9000,
+    sleepThree: 900,
+    openTwo: 700,
+    one: 40
+  };
+
+  function lineScore(bd, r, c, dr, dc, p) {
+    var count = 1, openA = 0, openB = 0;
+    var rr = r + dr, cc = c + dc;
+    while (inB(rr, cc) && bd[idx(rr, cc)] === p) { count++; rr += dr; cc += dc; }
+    if (inB(rr, cc) && bd[idx(rr, cc)] === 0) openA = 1;
+
+    rr = r - dr; cc = c - dc;
+    while (inB(rr, cc) && bd[idx(rr, cc)] === p) { count++; rr -= dr; cc -= dc; }
+    if (inB(rr, cc) && bd[idx(rr, cc)] === 0) openB = 1;
+
+    var open = openA + openB;
+    if (count >= 5) return SCORE.five;
+    if (count === 4) return open === 2 ? SCORE.openFour : (open === 1 ? SCORE.four : 0);
+    if (count === 3) return open === 2 ? SCORE.openThree : (open === 1 ? SCORE.sleepThree : 0);
+    if (count === 2) return open === 2 ? SCORE.openTwo : 0;
+    if (count === 1) return open === 2 ? SCORE.one : 0;
+    return 0;
+  }
+
+  function pointScore(bd, i, p) {
+    var r = rowOf(i), c = colOf(i), s = 0;
+    for (var d = 0; d < 4; d++) s += lineScore(bd, r, c, DIRS[d][0], DIRS[d][1], p);
+    var cx = Math.abs(c - 7), cy = Math.abs(r - 7);
+    s += (14 - cx - cy) * 2;
+    return s;
+  }
+
+  function candidates(bd, radius) {
+    var set = [], seen = {};
+    for (var i = 0; i < N * N; i++) {
+      if (!bd[i]) continue;
+      var r = rowOf(i), c = colOf(i);
+      for (var dr = -radius; dr <= radius; dr++) {
+        for (var dc = -radius; dc <= radius; dc++) {
+          if (!dr && !dc) continue;
+          var rr = r + dr, cc = c + dc;
+          if (!inB(rr, cc)) continue;
+          var j = idx(rr, cc);
+          if (bd[j] || seen[j]) continue;
+          seen[j] = 1;
+          set.push(j);
+        }
+      }
+    }
+    if (!set.length) set.push(idx(7, 7));
+    return set;
+  }
+
+  function aiMove() {
+    var me = state.turn, op = me === 1 ? 2 : 1;
+    var cand = candidates(state.bd, 2);
+
+    var best = -1, bestScore = -1;
+    for (var i = 0; i < cand.length; i++) {
+      var j = cand[i];
+      state.bd[j] = me;
+      var win = winAt(state.bd, j, me);
+      state.bd[j] = 0;
+      if (win) return j;
+    }
+
+    for (var k = 0; k < cand.length; k++) {
+      var j2 = cand[k];
+      state.bd[j2] = op;
+      var win2 = winAt(state.bd, j2, op);
+      state.bd[j2] = 0;
+      if (win2) return j2;
+    }
+
+    var scored = cand.map(function (j3) {
+      return { i: j3, s: pointScore(state.bd, j3, me) * 1.05 + pointScore(state.bd, j3, op) };
+    });
+    scored.sort(function (a, b) { return b.s - a.s; });
+    var top = scored.slice(0, 10);
+
+    for (var t = 0; t < top.length; t++) {
+      var j4 = top[t].i;
+      state.bd[j4] = me;
+      var opp = candidates(state.bd, 1).map(function (j5) {
+        return { i: j5, s: pointScore(state.bd, j5, op) };
+      }).sort(function (a, b) { return b.s - a.s; })[0];
+      var penalty = 0;
+      if (opp) {
+        state.bd[opp.i] = op;
+        penalty = pointScore(state.bd, opp.i, op) * 0.75;
+        state.bd[opp.i] = 0;
+      }
+      state.bd[j4] = 0;
+      top[t].s2 = top[t].s - penalty;
+      if (top[t].s2 > bestScore) { bestScore = top[t].s2; best = j4; }
+    }
+    return best >= 0 ? best : cand[0];
+  }
+
+  /* ---------- 对局控制 ---------- */
+  function newGame(presetIndex) {
+    state.over = false;
+    state.thinking = false;
+    state.last = -1;
+    state.moveNo = 0;
+    state.history = [];
+
+    if (state.mode === 'end') {
+      var p = PRESETS[presetIndex == null ? state.preset : presetIndex];
+      state.preset = presetIndex == null ? state.preset : presetIndex;
+      state.bd = emptyBoard();
+      p.stones.forEach(function (s) { state.bd[idx(s[0], s[1])] = s[2]; });
+      state.turn = p.turn;
+      state.moveNo = p.stones.length;
+      hintEl.textContent = p.hint;
+      setStatus('残局：' + p.name + ' · 黑先', 'black');
+    } else {
+      state.bd = emptyBoard();
+      state.turn = 1;
+      hintEl.textContent = state.mode === 'ai'
+        ? '交叉点落子，连成五子即胜。你执黑先行，AI 执白。'
+        : '两人共用一台设备轮流落子，黑先白后。';
+      setStatus('黑棋走棋', 'black');
+    }
+    draw();
+    updateMeta();
+    maybeAI();
+  }
+
+  function cellFromEvent(e) {
+    var rect = cv.getBoundingClientRect();
+    var scale = rect.width / W;
+    var x = (e.clientX - rect.left) / scale;
+    var y = (e.clientY - rect.top) / scale;
+    var c = Math.round((x - PAD) / CELL);
+    var r = Math.round((y - PAD) / CELL);
+    if (!inB(r, c)) return -1;
+    var dx = x - px(c), dy = y - py(r);
+    if (Math.sqrt(dx * dx + dy * dy) > CELL * 0.5) return -1;
+    return idx(r, c);
+  }
+
+  function humanTurn() {
+    if (state.over || state.thinking) return false;
+    if (state.mode === 'pvp') return true;
+    return state.turn === 1;
+  }
+
+  cv.addEventListener('click', function (e) {
+    if (!humanTurn()) return;
+    var i = cellFromEvent(e);
+    if (i < 0 || state.bd[i]) return;
+    place(i);
+  });
+
+  function place(i) {
+    state.history.push({ bd: state.bd.slice(), turn: state.turn, moveNo: state.moveNo, last: state.last });
+    state.bd[i] = state.turn;
+    state.moveNo++;
+    state.last = i;
+
+    var line = winAt(state.bd, i, state.turn);
+    draw();
+    updateMeta();
+
+    if (line) {
+      state.over = true;
+      var name = state.turn === 1 ? '黑棋' : '白棋';
+      setStatus(name + '五子连珠，胜！', state.turn === 1 ? 'black' : '');
+      hintEl.textContent = name + '连成五子，本局结束。可点「重新开始」再来一局。';
+      ctx.strokeStyle = '#e0473c';
+      ctx.lineWidth = 3;
+      line.forEach(function (j) {
+        ctx.beginPath();
+        ctx.arc(px(colOf(j)), py(rowOf(j)), CELL * 0.46, 0, Math.PI * 2);
+        ctx.stroke();
+      });
+      return;
+    }
+
+    if (state.moveNo >= N * N) {
+      state.over = true;
+      setStatus('棋盘已满，和棋', 'warn');
+      return;
+    }
+
+    state.turn = state.turn === 1 ? 2 : 1;
+    setStatus(state.turn === 1 ? '黑棋走棋' : '白棋走棋', state.turn === 1 ? 'black' : '');
+    maybeAI();
+  }
+
+  function maybeAI() {
+    if (state.over) return;
+    if (state.mode !== 'ai' && state.mode !== 'end') return;
+    if (state.turn !== 2) return;
+    state.thinking = true;
+    setStatus('AI 思考中…', 'warn');
+    setTimeout(function () {
+      if (state.over) { state.thinking = false; return; }
+      var m = aiMove();
+      state.thinking = false;
+      if (m == null) { state.over = true; return; }
+      place(m);
+    }, 60);
+  }
+
+  document.querySelectorAll('.mode-btn[data-mode]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      document.querySelectorAll('.mode-btn[data-mode]').forEach(function (b) { b.classList.remove('active'); });
+      btn.classList.add('active');
+      state.mode = btn.dataset.mode;
+      endPick.style.display = state.mode === 'end' ? 'block' : 'none';
+      if (state.mode === 'end') state.preset = 0;
+      renderEndList();
+      newGame(state.preset);
+    });
+  });
+
+  function renderEndList() {
+    endList.innerHTML = '';
+    PRESETS.forEach(function (p, i) {
+      var b = document.createElement('button');
+      b.className = 'mode-btn' + (i === state.preset ? ' active' : '');
+      b.textContent = p.name;
+      b.addEventListener('click', function () {
+        state.preset = i;
+        renderEndList();
+        newGame(i);
+      });
+      endList.appendChild(b);
+    });
+  }
+
+  document.getElementById('restart').addEventListener('click', function () {
+    newGame(state.preset);
+  });
+
+  document.getElementById('undo').addEventListener('click', function () {
+    if (state.thinking) return;
+    var need = (state.mode === 'ai' || state.mode === 'end') ? 2 : 1;
+    for (var k = 0; k < need; k++) {
+      var h = state.history.pop();
+      if (!h) break;
+      state.bd = h.bd;
+      state.turn = h.turn;
+      state.moveNo = h.moveNo;
+      state.last = h.last;
+    }
+    state.over = false;
+    draw();
+    updateMeta();
+    setStatus(state.turn === 1 ? '黑棋走棋' : '白棋走棋', state.turn === 1 ? 'black' : '');
+  });
+
+  fit();
+  renderEndList();
+  newGame(0);
+  window.addEventListener('resize', function () { draw(); });
+})();
+</script>
+</body>
+</html>
