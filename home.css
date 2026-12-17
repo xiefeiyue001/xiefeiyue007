@@ -1,0 +1,158 @@
+/* ===== 首页浅色主题（仅作用于 body.home） ===== */
+body.home {
+  background:
+    radial-gradient(900px 520px at 6% -12%, rgba(206,231,219,.8), transparent 62%),
+    radial-gradient(780px 460px at 98% 2%, rgba(223,218,248,.72), transparent 60%),
+    radial-gradient(700px 440px at 46% 110%, rgba(248,231,203,.8), transparent 64%),
+    linear-gradient(180deg, #fcfbf7 0%, #f4f6f9 56%, #f8f6f0 100%);
+  color: #1f2a37;
+  padding-bottom: 36px;
+}
+
+body.home .topbar {
+  background: rgba(252,251,247,.84);
+  border-bottom: 1px solid rgba(31,42,55,.08);
+  backdrop-filter: blur(14px) saturate(1.15);
+}
+body.home .brand { color: #1f2a37; }
+body.home .nav a { color: #6b7683; }
+body.home .nav a:hover { color: #1f2a37; background: rgba(31,42,55,.06); }
+body.home .nav a.cur { color: #fff; background: linear-gradient(135deg, #347f6c, #3f8cb0); }
+
+/* ---------- 轮播 ---------- */
+.carousel {
+  position: relative; margin: 26px 0 16px;
+  border-radius: 26px; overflow: hidden; isolation: isolate;
+  box-shadow: 0 30px 64px -34px rgba(31,42,55,.42);
+  background: #f4ede1;
+}
+.cs-track { display: flex; transition: transform .62s cubic-bezier(.4,.04,.2,1); }
+.cs-slide {
+  position: relative; flex: 0 0 100%;
+  min-height: 272px; padding: 36px 76px 46px 78px;
+  display: flex; align-items: center; overflow: hidden;
+  color: #1f2a37;
+}
+.cs-inner { position: relative; z-index: 3; max-width: 430px; }
+.cs-kicker { font-size: 11.5px; letter-spacing: 2.6px; color: rgba(31,42,55,.52); }
+.cs-slide h2 {
+  font-size: 40px; font-weight: 800; letter-spacing: 3px;
+  line-height: 1.15; margin: 10px 0 10px;
+}
+.cs-slide p { font-size: 14px; line-height: 1.75; color: rgba(31,42,55,.68); max-width: 400px; }
+.cs-cta {
+  display: inline-flex; align-items: center; gap: 6px; margin-top: 18px;
+  padding: 9px 19px; border-radius: 999px;
+  font-size: 13.5px; font-weight: 600; color: #fff;
+  background: #24303f; box-shadow: 0 12px 26px -14px rgba(36,48,63,.95);
+  transition: transform .2s, background .2s;
+}
+.cs-slide:hover .cs-cta { transform: translateX(4px); }
+.cs-glyph {
+  position: absolute; right: 26px; bottom: -26px; z-index: 1;
+  font-size: 200px; font-weight: 800; line-height: 1;
+  color: rgba(31,42,55,.055); user-select: none;
+}
+.cs-art {
+  position: absolute; top: 0; right: 0; bottom: 0; width: 55%; height: 100%; z-index: 2;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 36%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 36%);
+  transition: transform .6s ease;
+}
+.cs-slide:hover .cs-art { transform: scale(1.03); }
+
+.cs-xq { background: linear-gradient(115deg, #fdf5e8 0%, #f8e8d0 54%, #f2dcbf 100%); }
+.cs-gm { background: linear-gradient(115deg, #f1f7fd 0%, #e4eefb 54%, #d7e6f8 100%); }
+.cs-go { background: linear-gradient(115deg, #f8f6ef 0%, #eeeade 54%, #e4ded1 100%); }
+.cs-ck { background: linear-gradient(115deg, #f8f2fd 0%, #ece4fb 54%, #e1d7f7 100%); }
+
+.cs-arrow {
+  position: absolute; top: 50%; transform: translateY(-50%); z-index: 6;
+  width: 40px; height: 40px; padding: 0;
+  border-radius: 50%; border: 1px solid rgba(31,42,55,.1);
+  background: rgba(255,255,255,.74); color: #24303f;
+  font-size: 21px; line-height: 1; cursor: pointer;
+  display: grid; place-items: center;
+  backdrop-filter: blur(8px);
+  transition: background .18s, box-shadow .18s, transform .18s;
+}
+.cs-arrow:hover {
+  background: #fff; transform: translateY(-50%) scale(1.06);
+  box-shadow: 0 10px 22px -12px rgba(31,42,55,.7);
+}
+.cs-arrow.prev { left: 14px; }
+.cs-arrow.next { right: 14px; }
+.cs-dots { position: absolute; left: 78px; bottom: 20px; z-index: 6; display: flex; gap: 7px; }
+.cs-dot {
+  width: 7px; height: 7px; padding: 0; border: 0; border-radius: 999px; cursor: pointer;
+  background: rgba(31,42,55,.22); transition: width .25s, background .25s;
+}
+.cs-dot.on { width: 24px; background: #24303f; }
+
+/* ---------- 数据条 ---------- */
+.stat-strip { display: flex; flex-wrap: wrap; gap: 10px; margin: 4px 0 22px; }
+.stat-strip span {
+  font-size: 13px; color: #5d6773;
+  background: rgba(255,255,255,.78); border: 1px solid rgba(31,42,55,.07);
+  border-radius: 12px; padding: 8px 15px;
+  box-shadow: 0 8px 18px -14px rgba(31,42,55,.6);
+}
+.stat-strip b { color: #1f2a37; font-size: 15px; margin-right: 5px; }
+
+/* ---------- 卡片 ---------- */
+body.home .hub-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+@media (max-width: 760px) { body.home .hub-grid { grid-template-columns: 1fr; } }
+
+body.home .game-card {
+  position: relative; display: flex; flex-direction: column;
+  background: #fff; border: 1px solid rgba(31,42,55,.07);
+  border-radius: 20px; overflow: hidden;
+  box-shadow: 0 16px 36px -26px rgba(31,42,55,.55);
+  transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease;
+}
+body.home .game-card::before { display: none; }
+body.home .game-card:hover {
+  transform: translateY(-5px); border-color: rgba(31,42,55,.14);
+  box-shadow: 0 28px 54px -28px rgba(31,42,55,.5);
+}
+body.home .gc-body { padding: 24px 24px 20px; }
+body.home .gc-num { font-size: 11.5px; letter-spacing: 2px; color: #98a2ae; }
+body.home .gc-body h3 { font-size: 23px; color: #1f2a37; margin: 8px 0 9px; }
+body.home .gc-glyph { color: #24303f; opacity: .05; }
+body.home .gc-body p { color: #68727f; }
+body.home .tag {
+  color: #2f6f60; background: rgba(47,127,110,.09);
+  border: 1px solid rgba(47,127,110,.18);
+}
+
+body.home .gc-board {
+  height: 176px; border-top: 1px solid rgba(31,42,55,.06);
+  background: #fbf9f4;
+}
+body.home .gc-board svg { opacity: 1; }
+body.home .game-card:hover .gc-board svg { transform: scale(1.03); opacity: 1; }
+body.home .gc-cta {
+  color: #fff; background: #24303f; border-color: transparent;
+  box-shadow: 0 12px 24px -16px rgba(31,42,55,.95);
+}
+body.home .game-card:hover .gc-cta {
+  background: linear-gradient(120deg, #2f7f6e, #3f8fb0);
+  color: #fff; border-color: transparent;
+}
+
+/* ---------- 页脚 ---------- */
+body.home .site-foot { border-top-color: rgba(31,42,55,.1); color: #7d8693; }
+body.home .foot-item b { color: #2b3644; }
+body.home .foot-num { color: #2b7a68; }
+body.home .foot-sep { background: rgba(31,42,55,.12); }
+body.home .foot-muted { color: #9aa3ae; }
+
+@media (max-width: 760px) {
+  .cs-slide { min-height: 300px; padding: 28px 24px 54px 26px; }
+  .cs-slide h2 { font-size: 29px; }
+  .cs-inner { max-width: 100%; }
+  .cs-art { width: 78%; opacity: .5; }
+  .cs-glyph { font-size: 130px; right: 10px; }
+  .cs-dots { left: 26px; }
+  .cs-arrow { width: 34px; height: 34px; font-size: 18px; }
+}
