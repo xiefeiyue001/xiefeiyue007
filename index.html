@@ -158,9 +158,60 @@
 
   </div>
 
-  <p class="foot-note">纯前端实现 · 无外部依赖 · 部署于 Vercel</p>
+  <footer class="site-foot">
+    <span class="foot-item"><span class="foot-dot"></span><b id="clock">正在读取时间…</b></span>
+    <span class="foot-sep"></span>
+    <span class="foot-item">总浏览 <b id="pv" class="foot-num">—</b> 人次</span>
+    <span class="foot-sep"></span>
+    <span class="foot-item foot-muted">纯前端实现 · 托管于 Vercel</span>
+  </footer>
 
 </main>
+
+
+<script>
+(function(){
+  var wk = ['星期日','星期一','星期二','星期三','星期四','星期五','星期六'];
+  function pad(n){ return n < 10 ? '0' + n : '' + n; }
+  var clock = document.getElementById('clock');
+  function tick(){
+    var d = new Date();
+    clock.textContent = d.getFullYear() + '年' + (d.getMonth() + 1) + '月' + d.getDate() + '日 '
+      + wk[d.getDay()] + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+  }
+  tick();
+  setInterval(tick, 1000);
+
+  var pv = document.getElementById('pv');
+  var url = 'https://abacus.jasoncameron.dev/hit/xiefeiyue007/home';
+  var last = null;
+  try { last = localStorage.getItem('xiefeiyue007_pv_last'); } catch (e) {}
+
+  function show(n){
+    pv.textContent = Number(n).toLocaleString('zh-CN');
+  }
+
+  function load(tries){
+    fetch(url, { cache: 'no-store' })
+      .then(function(r){
+        if (!r.ok) { throw new Error('http ' + r.status); }
+        return r.json();
+      })
+      .then(function(j){
+        if (!j || typeof j.value !== 'number') { throw new Error('bad'); }
+        show(j.value);
+        try { localStorage.setItem('xiefeiyue007_pv_last', String(j.value)); } catch (e) {}
+      })
+      .catch(function(){
+        if (tries > 0) { setTimeout(function(){ load(tries - 1); }, 1600); return; }
+        if (last) { show(last); pv.title = '实时数据暂不可用，显示上次统计结果'; }
+        else { pv.textContent = '—'; pv.title = '统计服务暂时不可用'; }
+      });
+  }
+
+  load(2);
+})();
+</script>
 
 </body>
 </html>
