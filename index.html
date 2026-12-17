@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>棋谱 · 象棋 五子棋 围棋 跳棋</title>
+<title>棋谱 · 四种棋 · 人机对弈与真人对战</title>
+<meta name="description" content="象棋、五子棋、围棋、跳棋四种棋的人机对弈、真人对战与残局对战。">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="home.css">
 </head>
@@ -11,9 +12,9 @@
 
 <header class="topbar">
   <div class="topbar-inner">
-    <a class="brand" href="index.html"><span class="brand-mark">棋</span>棋谱</a>
+    <a class="brand" href="index.html"><span class="brand-mark">棋</span><span>棋谱</span></a>
     <nav class="nav">
-      <a href="index.html" class="cur">首页</a>
+      <a class="cur" href="index.html">首页</a>
       <a href="xiangqi.html">象棋</a>
       <a href="gomoku.html">五子棋</a>
       <a href="go.html">围棋</a>
@@ -24,8 +25,8 @@
 
 <main class="wrap">
 
-  <section class="carousel" id="carousel" aria-label="棋种轮播">
-
+  <!-- 轮播 -->
+  <section class="carousel" id="carousel" aria-label="棋种推荐">
     <div class="cs-track" id="csTrack">
 
       <a class="cs-slide cs-xq" href="xiangqi.html">
@@ -35,51 +36,43 @@
           <p>炮架、马腿、象眼、将帅照面全部照规矩走，AI 会往前算三步。</p>
           <span class="cs-cta">立即对局 →</span>
         </div>
-        <span class="cs-glyph">將</span>
-        <svg class="cs-art" viewBox="0 0 420 272" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-          <defs>
-            <pattern id="aq" width="58" height="58" patternUnits="userSpaceOnUse">
-              <path d="M58 0 V58 M0 58 H58" fill="none" stroke="rgba(150,105,50,.26)" stroke-width="1.4"/>
-            </pattern>
-          </defs>
-          <rect width="420" height="272" fill="url(#aq)"/>
-          <rect x="0" y="64" width="420" height="58" fill="rgba(246,236,216,.9)"/>
-          <text x="292" y="101" fill="rgba(150,110,58,.38)" font-size="15" letter-spacing="7" font-family="serif">楚 河 汉 界</text>
-          <circle cx="150" cy="196" r="22" fill="#fff" stroke="#d4544a" stroke-width="2"/>
-          <text x="150" y="203" fill="#b93c31" font-size="21" text-anchor="middle" font-family="serif">兵</text>
-          <circle cx="224" cy="196" r="22" fill="#fff" stroke="#d4544a" stroke-width="2"/>
-          <text x="224" y="203" fill="#b93c31" font-size="21" text-anchor="middle" font-family="serif">车</text>
-          <circle cx="298" cy="196" r="22" fill="#fff" stroke="#3d4757" stroke-width="2"/>
-          <text x="298" y="203" fill="#2c3542" font-size="21" text-anchor="middle" font-family="serif">马</text>
-          <circle cx="372" cy="196" r="22" fill="#fff" stroke="#d4544a" stroke-width="2"/>
-          <text x="372" y="203" fill="#b93c31" font-size="21" text-anchor="middle" font-family="serif">炮</text>
+        <span class="cs-glyph">将</span>
+        <svg class="cs-art" viewBox="0 0 320 272" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <g stroke="rgba(139,96,48,.30)" stroke-width="1">
+            <path d="M40 40H280M40 80H280M40 120H280M40 160H280M40 200H280M40 240H280"/>
+            <path d="M40 40V240M88 40V240M136 40V240M184 40V240M232 40V240M280 40V240"/>
+          </g>
+          <text x="160" y="150" text-anchor="middle" font-size="30" fill="rgba(139,96,48,.34)" letter-spacing="16">楚 河 汉 界</text>
+          <g font-size="34" fill="rgba(178,58,52,.72)" text-anchor="middle" font-weight="600">
+            <text x="150" y="226">兵</text><text x="208" y="226">车</text><text x="256" y="226">炮</text>
+          </g>
+          <g fill="#fffdf7" stroke="rgba(178,58,52,.62)" stroke-width="1.6">
+            <circle cx="150" cy="214" r="19"/><circle cx="208" cy="214" r="19"/><circle cx="256" cy="214" r="19"/>
+          </g>
+          <g font-size="20" fill="rgba(178,58,52,.85)" text-anchor="middle" font-weight="700">
+            <text x="150" y="221">兵</text><text x="208" y="221">车</text><text x="256" y="221">炮</text>
+          </g>
         </svg>
       </a>
 
       <a class="cs-slide cs-gm" href="gomoku.html">
         <div class="cs-inner">
-          <div class="cs-kicker">第二副 · 十五路 · 五子连珠</div>
+          <div class="cs-kicker">第二副 · 十五路 · 黑先白后</div>
           <h2>五子棋</h2>
-          <p>活四、冲四、活三按轻重抢先手，落子即判胜负，不用等。</p>
+          <p>活四、冲四、活三层层提防，人机对弈执黑先行，连成五子即胜。</p>
           <span class="cs-cta">立即对局 →</span>
         </div>
         <span class="cs-glyph">五</span>
-        <svg class="cs-art" viewBox="0 0 420 272" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-          <defs>
-            <pattern id="ag" width="34" height="34" patternUnits="userSpaceOnUse">
-              <path d="M34 0 V34 M0 34 H34" fill="none" stroke="rgba(90,112,145,.28)" stroke-width="1.1"/>
-            </pattern>
-          </defs>
-          <rect width="420" height="272" fill="url(#ag)"/>
-          <circle cx="204" cy="188" r="14" fill="#2b3444" stroke="rgba(20,28,40,.35)"/>
-          <circle cx="238" cy="188" r="14" fill="#2b3444" stroke="rgba(20,28,40,.35)"/>
-          <circle cx="272" cy="188" r="14" fill="#2b3444" stroke="rgba(20,28,40,.35)"/>
-          <circle cx="306" cy="188" r="14" fill="#2b3444" stroke="rgba(20,28,40,.35)"/>
-          <circle cx="340" cy="188" r="14" fill="#2b3444" stroke="rgba(20,28,40,.35)"/>
-          <circle cx="272" cy="154" r="14" fill="#fff" stroke="rgba(110,132,165,.6)" stroke-width="1.3"/>
-          <circle cx="306" cy="222" r="14" fill="#fff" stroke="rgba(110,132,165,.6)" stroke-width="1.3"/>
-          <circle cx="374" cy="86" r="14" fill="#2b3444" stroke="rgba(20,28,40,.35)"/>
-          <circle cx="204" cy="52" r="14" fill="#fff" stroke="rgba(110,132,165,.6)" stroke-width="1.3"/>
+        <svg class="cs-art" viewBox="0 0 320 272" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <g stroke="rgba(50,86,128,.26)" stroke-width="1">
+            <path d="M20 34H300M20 68H300M20 102H300M20 136H300M20 170H300M20 204H300M20 238H300"/>
+            <path d="M36 18V254M70 18V254M104 18V254M138 18V254M172 18V254M206 18V254M240 18V254M274 18V254"/>
+          </g>
+          <g fill="rgba(31,42,55,.72)">
+            <circle cx="138" cy="170" r="13"/><circle cx="172" cy="170" r="13"/><circle cx="206" cy="170" r="13"/><circle cx="240" cy="170" r="13"/><circle cx="274" cy="170" r="13"/>
+          </g>
+          <circle cx="206" cy="136" r="13" fill="none" stroke="rgba(31,42,55,.34)" stroke-width="1.6"/>
+          <circle cx="240" cy="204" r="13" fill="none" stroke="rgba(31,42,55,.22)" stroke-width="1.6"/>
         </svg>
       </a>
 
@@ -87,74 +80,68 @@
         <div class="cs-inner">
           <div class="cs-kicker">第三副 · 九路 · 贴目 6.5</div>
           <h2>围棋</h2>
-          <p>气与提子、打劫禁着、停一手终局和数子判定齐全，厚势实地都抢。</p>
+          <p>气与提子、打劫禁着、停一手终局与数字判定齐备，AI 既抢厚势也抢实地。</p>
           <span class="cs-cta">立即对局 →</span>
         </div>
-        <span class="cs-glyph">圍</span>
-        <svg class="cs-art" viewBox="0 0 420 272" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-          <defs>
-            <radialGradient id="agl"><stop offset="0" stop-color="rgba(120,150,240,.16)"/><stop offset="1" stop-color="rgba(120,150,240,0)"/></radialGradient>
-            <pattern id="ago" width="46" height="46" patternUnits="userSpaceOnUse">
-              <path d="M46 0 V46 M0 46 H46" fill="none" stroke="rgba(90,112,145,.3)" stroke-width="1.2"/>
-            </pattern>
-          </defs>
-          <rect width="420" height="272" fill="url(#ago)"/>
-          <ellipse cx="300" cy="150" rx="170" ry="120" fill="url(#agl)"/>
-          <circle cx="300" cy="138" r="2.6" fill="rgba(90,112,145,.45)"/>
-          <circle cx="240" cy="182" r="15" fill="#2b3444" stroke="rgba(20,28,40,.4)"/>
-          <circle cx="278" cy="182" r="15" fill="#2b3444" stroke="rgba(20,28,40,.4)"/>
-          <circle cx="316" cy="182" r="15" fill="#fff" stroke="rgba(110,132,165,.55)" stroke-width="1.3"/>
-          <circle cx="316" cy="144" r="15" fill="#2b3444" stroke="rgba(20,28,40,.4)"/>
-          <circle cx="354" cy="144" r="15" fill="#fff" stroke="rgba(110,132,165,.55)" stroke-width="1.3"/>
-          <circle cx="354" cy="220" r="15" fill="#fff" stroke="rgba(110,132,165,.55)" stroke-width="1.3"/>
-          <circle cx="240" cy="100" r="15" fill="#fff" stroke="rgba(110,132,165,.55)" stroke-width="1.3"/>
+        <span class="cs-glyph">围</span>
+        <svg class="cs-art" viewBox="0 0 320 272" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="16" y="14" width="288" height="244" fill="rgba(232,207,164,.42)"/>
+          <g stroke="rgba(120,92,55,.30)" stroke-width="1">
+            <path d="M46 44H274M46 75H274M46 106H274M46 137H274M46 168H274M46 199H274M46 230H274"/>
+            <path d="M46 44V230M84 44V230M122 44V230M160 44V230M198 44V230M236 44V230M274 44V230"/>
+          </g>
+          <g fill="rgba(31,42,55,.74)">
+            <circle cx="122" cy="106" r="11"/><circle cx="160" cy="168" r="11"/><circle cx="236" cy="137" r="11"/>
+          </g>
+          <g fill="#fff"; stroke="rgba(31,42,55,.42)" stroke-width="1.4">
+            <circle cx="198" cy="106" r="11"/><circle cx="122" cy="168" r="11"/><circle cx="198" cy="199" r="11"/>
+          </g>
         </svg>
       </a>
 
       <a class="cs-slide cs-ck" href="checkers.html">
         <div class="cs-inner">
-          <div class="cs-kicker">第四副 · 一百二十一孔 · 六角星盘</div>
+          <div class="cs-kicker">第四副 · 121 孔 · 先占星角逐胜</div>
           <h2>跳棋</h2>
-          <p>单步与连跳都在规则里，先把十子全部搬进对面的星角。</p>
+          <p>单步与连跳都在规则内，把十子整团搬进对面星角即胜，AI 会优先抢中腹通道。</p>
           <span class="cs-cta">立即对局 →</span>
         </div>
         <span class="cs-glyph">跳</span>
-        <svg class="cs-art" viewBox="0 0 420 272" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-          <defs>
-            <pattern id="ac" width="32" height="27.712" patternUnits="userSpaceOnUse">
-              <circle cx="0" cy="0" r="5" fill="rgba(90,112,145,.24)"/>
-              <circle cx="16" cy="13.856" r="5" fill="rgba(90,112,145,.24)"/>
-              <circle cx="32" cy="0" r="5" fill="rgba(90,112,145,.24)"/>
-              <circle cx="0" cy="27.712" r="5" fill="rgba(90,112,145,.24)"/>
-            </pattern>
-          </defs>
-          <rect width="420" height="272" fill="url(#ac)"/>
-          <circle cx="204" cy="120" r="9" fill="#e0564a"/>
-          <circle cx="238" cy="120" r="9" fill="#e0564a"/>
-          <circle cx="221" cy="150" r="9" fill="#e0564a"/>
-          <circle cx="306" cy="150" r="9" fill="#4a7fe0"/>
-          <circle cx="340" cy="150" r="9" fill="#4a7fe0"/>
-          <circle cx="323" cy="180" r="9" fill="#4a7fe0"/>
-          <circle cx="272" cy="90" r="9" fill="#e0564a"/>
+        <svg class="cs-art" viewBox="0 0 320 272" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <g fill="rgba(31,42,55,.14)">
+            <circle cx="160" cy="40" r="7"/><circle cx="142" cy="60" r="7"/><circle cx="178" cy="60" r="7"/>
+            <circle cx="124" cy="80" r="7"/><circle cx="160" cy="80" r="7"/><circle cx="196" cy="80" r="7"/>
+            <circle cx="106" cy="100" r="7"/><circle cx="142" cy="100" r="7"/><circle cx="178" cy="100" r="7"/><circle cx="214" cy="100" r="7"/>
+            <circle cx="88" cy="120" r="7"/><circle cx="124" cy="120" r="7"/><circle cx="160" cy="120" r="7"/><circle cx="196" cy="120" r="7"/><circle cx="232" cy="120" r="7"/>
+            <circle cx="70" cy="140" r="7"/><circle cx="106" cy="140" r="7"/><circle cx="142" cy="140" r="7"/><circle cx="178" cy="140" r="7"/><circle cx="214" cy="140" r="7"/><circle cx="250" cy="140" r="7"/>
+            <circle cx="88" cy="160" r="7"/><circle cx="124" cy="160" r="7"/><circle cx="160" cy="160" r="7"/><circle cx="196" cy="160" r="7"/><circle cx="232" cy="160" r="7"/>
+            <circle cx="106" cy="180" r="7"/><circle cx="142" cy="180" r="7"/><circle cx="178" cy="180" r="7"/><circle cx="214" cy="180" r="7"/>
+            <circle cx="124" cy="200" r="7"/><circle cx="160" cy="200" r="7"/><circle cx="196" cy="200" r="7"/>
+            <circle cx="142" cy="220" r="7"/><circle cx="178" cy="220" r="7"/><circle cx="160" cy="240" r="7"/>
+          </g>
+          <g fill="#c9483f" stroke="rgba(120,30,25,.32)" stroke-width="1.4">
+            <circle cx="160" cy="200" r="9"/><circle cx="142" cy="220" r="9"/><circle cx="178" cy="220" r="9"/><circle cx="160" cy="240" r="9"/>
+          </g>
+          <g fill="#2f6fb8" stroke="rgba(18,52,94,.30)" stroke-width="1.4">
+            <circle cx="160" cy="40" r="9"/><circle cx="142" cy="60" r="9"/><circle cx="178" cy="60" r="9"/><circle cx="160" cy="80" r="9"/>
+          </g>
         </svg>
       </a>
 
     </div>
-
-    <button class="cs-arrow prev" id="csPrev" aria-label="上一张">‹</button>
-    <button class="cs-arrow next" id="csNext" aria-label="下一张">›</button>
-    <div class="cs-dots" id="csDots"></div>
+    <button class="cs-arrow prev" id="csPrev" type="button" aria-label="上一张">‹</button>
+    <button class="cs-arrow next" id="csNext" type="button" aria-label="下一张">›</button>
+    <div class="cs-dots" id="csDots">
+      <button class="cs-dot on" type="button" aria-label="第 1 张"></button>
+      <button class="cs-dot" type="button" aria-label="第 2 张"></button>
+      <button class="cs-dot" type="button" aria-label="第 3 张"></button>
+      <button class="cs-dot" type="button" aria-label="第 4 张"></button>
+    </div>
   </section>
-
-  <div class="stat-strip">
-    <span><b>4</b> 副棋种</span>
-    <span><b>3</b> 种对局模式</span>
-    <span><b>12</b> 个残局</span>
-    <span><b>0</b> 外部依赖</span>
-  </div>
 
   <div class="hub-grid">
 
+    <!-- 象棋 -->
     <a class="game-card" href="xiangqi.html">
       <div class="gc-body">
         <div class="gc-num">第一副 · 9 × 10</div>
@@ -163,111 +150,136 @@
         <div class="tags"><span class="tag">人机对弈</span><span class="tag">真人对战</span><span class="tag">残局对战</span></div>
       </div>
       <div class="gc-board">
-        <svg viewBox="0 0 560 170" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <svg viewBox="0 0 420 168" xmlns="http://www.w3.org/2000/svg">
           <defs>
-            <pattern id="pxq" width="52" height="52" patternUnits="userSpaceOnUse">
-              <path d="M52 0 V52 M0 52 H52" fill="none" stroke="rgba(150,110,58,.28)" stroke-width="1.2"/>
-            </pattern>
+            <linearGradient id="xqWood" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#f4e6cd"/><stop offset="1" stop-color="#e8d6b4"/>
+            </linearGradient>
+            <linearGradient id="xqRiver" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="rgba(196,160,110,.30)"/><stop offset="1" stop-color="rgba(196,160,110,.38)"/>
+            </linearGradient>
           </defs>
-          <rect width="560" height="170" fill="url(#pxq)"/>
-          <rect x="0" y="52" width="560" height="52" fill="rgba(246,236,216,.9)"/>
-          <text x="132" y="83" fill="rgba(150,110,58,.5)" font-size="15" letter-spacing="6" font-family="serif">楚 河</text>
-          <text x="348" y="83" fill="rgba(150,110,58,.5)" font-size="15" letter-spacing="6" font-family="serif">汉 界</text>
-          <circle cx="78" cy="128" r="19" fill="#fff" stroke="#3d4757" stroke-width="1.8"/>
-          <text x="78" y="135" fill="#2c3542" font-size="19" text-anchor="middle" font-family="serif">将</text>
-          <circle cx="286" cy="26" r="19" fill="#fff" stroke="#d4544a" stroke-width="1.8"/>
-          <text x="286" y="33" fill="#b93c31" font-size="19" text-anchor="middle" font-family="serif">车</text>
-          <circle cx="338" cy="128" r="19" fill="#fff" stroke="#d4544a" stroke-width="1.8"/>
-          <text x="338" y="135" fill="#b93c31" font-size="19" text-anchor="middle" font-family="serif">炮</text>
-          <circle cx="182" cy="128" r="19" fill="#fff" stroke="#d4544a" stroke-width="1.8"/>
-          <text x="182" y="135" fill="#b93c31" font-size="19" text-anchor="middle" font-family="serif">兵</text>
+          <rect width="420" height="168" fill="url(#xqWood)"/>
+          <g stroke="rgba(120,92,55,.46)" stroke-width="1">
+            <path d="M30 18H390M30 50H390M30 82H390M30 114H390M30 146H390"/>
+            <path d="M30 18V146M90 18V146M150 18V146M210 18V146M270 18V146M330 18V146M390 18V146"/>
+          </g>
+          <rect x="30" y="82" width="360" height="32" fill="url(#xqRiver)"/>
+          <text x="210" y="103" text-anchor="middle" font-size="13" fill="rgba(120,92,55,.72)" letter-spacing="8">楚 河 汉 界</text>
+          <g stroke="rgba(255,255,255,.85)" stroke-width="1.4">
+            <circle cx="150" cy="18" r="15"/><circle cx="210" cy="18" r="15"/><circle cx="270" cy="18" r="15"/>
+            <circle cx="90" cy="50" r="15"/><circle cx="330" cy="50" r="15"/>
+            <circle cx="60" cy="146" r="16"/><circle cx="150" cy="146" r="16"/><circle cx="240" cy="146" r="16"/>
+          </g>
+          <g fill="#fdfaf3">
+            <circle cx="150" cy="18" r="14"/><circle cx="210" cy="18" r="14"/><circle cx="270" cy="18" r="14"/>
+            <circle cx="90" cy="50" r="14"/><circle cx="330" cy="50" r="14"/>
+            <circle cx="60" cy="146" r="15"/><circle cx="150" cy="146" r="15"/><circle cx="240" cy="146" r="15"/>
+          </g>
+          <g font-size="15" text-anchor="middle" font-weight="700" fill="#24303f">
+            <text x="150" y="23">车</text><text x="210" y="23">马</text><text x="270" y="23">车</text>
+            <text x="90" y="55">炮</text><text x="330" y="55">炮</text>
+            <text x="60" y="151" fill="#b23a34">将</text><text x="150" y="151" fill="#b23a34">兵</text><text x="240" y="151" fill="#b23a34">炮</text>
+          </g>
         </svg>
         <span class="gc-cta">进入棋局 →</span>
       </div>
     </a>
 
+    <!-- 五子棋 -->
     <a class="game-card" href="gomoku.html">
       <div class="gc-body">
         <div class="gc-num">第二副 · 15 × 15</div>
         <h3>五子棋<span class="gc-glyph">五</span></h3>
-        <p>十五路交叉点落子，横竖斜连成五子即胜。人机按活四、冲四、活三的轻重抢先手。</p>
+        <p>十五路交叉点落子，横竖斜任意方向连成五子即胜。人机接活四、冲四、活三的轻重抢先行。</p>
         <div class="tags"><span class="tag">人机对弈</span><span class="tag">真人对战</span><span class="tag">残局对战</span></div>
       </div>
       <div class="gc-board">
-        <svg viewBox="0 0 560 170" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <svg viewBox="0 0 420 168" xmlns="http://www.w3.org/2000/svg">
           <defs>
-            <pattern id="pgm" width="30" height="30" patternUnits="userSpaceOnUse">
-              <path d="M30 0 V30 M0 30 H30" fill="none" stroke="rgba(90,112,145,.28)" stroke-width="1"/>
-            </pattern>
+            <linearGradient id="gmWood" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#f2e5cb"/><stop offset="1" stop-color="#e6d5b3"/>
+            </linearGradient>
           </defs>
-          <rect width="560" height="170" fill="url(#pgm)"/>
-          <circle cx="200" cy="100" r="12.5" fill="#2b3444" stroke="rgba(20,28,40,.35)"/>
-          <circle cx="230" cy="100" r="12.5" fill="#2b3444" stroke="rgba(20,28,40,.35)"/>
-          <circle cx="260" cy="100" r="12.5" fill="#2b3444" stroke="rgba(20,28,40,.35)"/>
-          <circle cx="290" cy="100" r="12.5" fill="#2b3444" stroke="rgba(20,28,40,.35)"/>
-          <circle cx="320" cy="100" r="12.5" fill="#2b3444" stroke="rgba(20,28,40,.35)"/>
-          <circle cx="230" cy="70" r="12.5" fill="#fff" stroke="rgba(110,132,165,.6)" stroke-width="1.3"/>
-          <circle cx="290" cy="130" r="12.5" fill="#fff" stroke="rgba(110,132,165,.6)" stroke-width="1.3"/>
+          <rect width="420" height="168" fill="url(#gmWood)"/>
+          <g stroke="rgba(120,92,55,.38)" stroke-width="1">
+            <path d="M0 24H420M0 48H420M0 72H420M0 96H420M0 120H420M0 144H420"/>
+            <path d="M30 0V168M66 0V168M102 0V168M138 0V168M174 0V168M210 0V168M246 0V168M282 0V168M318 0V168M354 0V168M390 0V168"/>
+          </g>
+          <g fill="#24303f">
+            <circle cx="124" cy="96" r="8.5"/><circle cx="175" cy="96" r="8.5"/><circle cx="226" cy="96" r="8.5"/><circle cx="277" cy="96" r="8.5"/><circle cx="328" cy="96" r="8.5"/>
+          </g>
+          <circle cx="226" cy="72" r="8.5" fill="#fff" stroke="rgba(31,42,55,.28)" stroke-width="1"/>
+          <circle cx="277" cy="120" r="8.5" fill="#fff" stroke="rgba(31,42,55,.16)" stroke-width="1"/>
         </svg>
         <span class="gc-cta">进入棋局 →</span>
       </div>
     </a>
 
+    <!-- 围棋 -->
     <a class="game-card" href="go.html">
       <div class="gc-body">
         <div class="gc-num">第三副 · 9 路 · 贴目 6.5</div>
-        <h3>围棋<span class="gc-glyph">圍</span></h3>
-        <p>九路棋盘，气与提子、打劫禁着、停一手终局和数子判定齐全，人机既抢厚势也抢实地。</p>
+        <h3>围棋<span class="gc-glyph">围</span></h3>
+        <p>九路棋盘，气与提子、打劫禁着、停一手终局和数字判定齐全，人机既抢厚势也抢实地。</p>
         <div class="tags"><span class="tag">人机对弈</span><span class="tag">真人对战</span><span class="tag">残局对战</span></div>
       </div>
       <div class="gc-board">
-        <svg viewBox="0 0 560 170" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <svg viewBox="0 0 420 168" xmlns="http://www.w3.org/2000/svg">
           <defs>
-            <radialGradient id="pgl"><stop offset="0" stop-color="rgba(120,150,240,.15)"/><stop offset="1" stop-color="rgba(120,150,240,0)"/></radialGradient>
-            <pattern id="pgo" width="44" height="44" patternUnits="userSpaceOnUse">
-              <path d="M44 0 V44 M0 44 H44" fill="none" stroke="rgba(90,112,145,.3)" stroke-width="1.1"/>
-            </pattern>
+            <linearGradient id="goWood" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#f4e7cf"/><stop offset="1" stop-color="#e7d6b6"/>
+            </linearGradient>
           </defs>
-          <rect width="560" height="170" fill="url(#pgo)"/>
-          <ellipse cx="300" cy="92" rx="170" ry="94" fill="url(#pgl)"/>
-          <circle cx="220" cy="44" r="3" fill="rgba(90,112,145,.45)"/>
-          <circle cx="396" cy="44" r="3" fill="rgba(90,112,145,.45)"/>
-          <circle cx="220" cy="132" r="3" fill="rgba(90,112,145,.45)"/>
-          <circle cx="396" cy="132" r="3" fill="rgba(90,112,145,.45)"/>
-          <circle cx="264" cy="88" r="13" fill="#2b3444" stroke="rgba(20,28,40,.4)"/>
-          <circle cx="308" cy="88" r="13" fill="#2b3444" stroke="rgba(20,28,40,.4)"/>
-          <circle cx="286" cy="44" r="13" fill="#2b3444" stroke="rgba(20,28,40,.4)"/>
-          <circle cx="352" cy="88" r="13" fill="#fff" stroke="rgba(110,132,165,.55)" stroke-width="1.3"/>
-          <circle cx="308" cy="132" r="13" fill="#fff" stroke="rgba(110,132,165,.55)" stroke-width="1.3"/>
-          <circle cx="286" cy="132" r="13" fill="#fff" stroke="rgba(110,132,165,.55)" stroke-width="1.3"/>
+          <rect width="420" height="168" fill="url(#goWood)"/>
+          <g stroke="rgba(120,92,55,.40)" stroke-width="1">
+            <path d="M0 24H420M0 72H420M0 120H420M0 168H420"/>
+            <path d="M36 0V168M108 0V168M180 0V168M252 0V168M324 0V168M396 0V168"/>
+          </g>
+          <g fill="#24303f">
+            <circle cx="108" cy="72" r="9.5"/><circle cx="252" cy="24" r="9.5"/><circle cx="324" cy="120" r="9.5"/>
+          </g>
+          <g fill="#fff" stroke="rgba(31,42,55,.30)" stroke-width="1">
+            <circle cx="180" cy="72" r="9.5"/><circle cx="108" cy="144" r="9.5"/>
+          </g>
         </svg>
         <span class="gc-cta">进入棋局 →</span>
       </div>
     </a>
 
+    <!-- 跳棋 -->
     <a class="game-card" href="checkers.html">
       <div class="gc-body">
         <div class="gc-num">第四副 · 121 孔</div>
         <h3>跳棋<span class="gc-glyph">跳</span></h3>
-        <p>六角星盘一百二十一孔，单步与连跳都在规则内，先把十子搬进对面的星角即胜。</p>
+        <p>六角星盘一百二十一孔，单步与连跳都在规则内，先把十子搬进对面星角即胜。</p>
         <div class="tags"><span class="tag">人机对弈</span><span class="tag">真人对战</span><span class="tag">残局对战</span></div>
       </div>
       <div class="gc-board">
-        <svg viewBox="0 0 560 170" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <svg viewBox="0 0 420 168" xmlns="http://www.w3.org/2000/svg">
           <defs>
-            <pattern id="pck" width="32" height="27.712" patternUnits="userSpaceOnUse">
-              <circle cx="8" cy="6.928" r="5" fill="rgba(90,112,145,.24)"/>
-              <circle cx="24" cy="6.928" r="5" fill="rgba(90,112,145,.24)"/>
-              <circle cx="16" cy="20.785" r="5" fill="rgba(90,112,145,.24)"/>
-            </pattern>
+            <linearGradient id="ckBg" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#fbf7ef"/><stop offset="1" stop-color="#f2ebdd"/>
+            </linearGradient>
           </defs>
-          <rect width="560" height="170" fill="url(#pck)"/>
-          <circle cx="176" cy="55" r="7" fill="#e0564a"/>
-          <circle cx="208" cy="55" r="7" fill="#e0564a"/>
-          <circle cx="192" cy="83" r="7" fill="#e0564a"/>
-          <circle cx="352" cy="83" r="7" fill="#4a7fe0"/>
-          <circle cx="384" cy="83" r="7" fill="#4a7fe0"/>
-          <circle cx="368" cy="111" r="7" fill="#4a7fe0"/>
+          <rect width="420" height="168" fill="url(#ckBg)"/>
+          <g fill="rgba(31,42,55,.13)">
+            <circle cx="210" cy="14" r="5.5"/><circle cx="196" cy="28" r="5.5"/><circle cx="224" cy="28" r="5.5"/>
+            <circle cx="182" cy="42" r="5.5"/><circle cx="210" cy="42" r="5.5"/><circle cx="238" cy="42" r="5.5"/>
+            <circle cx="168" cy="56" r="5.5"/><circle cx="196" cy="56" r="5.5"/><circle cx="224" cy="56" r="5.5"/><circle cx="252" cy="56" r="5.5"/>
+            <circle cx="154" cy="70" r="5.5"/><circle cx="182" cy="70" r="5.5"/><circle cx="210" cy="70" r="5.5"/><circle cx="238" cy="70" r="5.5"/><circle cx="266" cy="70" r="5.5"/>
+            <circle cx="140" cy="84" r="5.5"/><circle cx="168" cy="84" r="5.5"/><circle cx="196" cy="84" r="5.5"/><circle cx="224" cy="84" r="5.5"/><circle cx="252" cy="84" r="5.5"/><circle cx="280" cy="84" r="5.5"/>
+            <circle cx="154" cy="98" r="5.5"/><circle cx="182" cy="98" r="5.5"/><circle cx="210" cy="98" r="5.5"/><circle cx="238" cy="98" r="5.5"/><circle cx="266" cy="98" r="5.5"/>
+            <circle cx="168" cy="112" r="5.5"/><circle cx="196" cy="112" r="5.5"/><circle cx="224" cy="112" r="5.5"/><circle cx="252" cy="112" r="5.5"/>
+            <circle cx="182" cy="126" r="5.5"/><circle cx="210" cy="126" r="5.5"/><circle cx="238" cy="126" r="5.5"/>
+            <circle cx="196" cy="140" r="5.5"/><circle cx="224" cy="140" r="5.5"/><circle cx="210" cy="154" r="5.5"/>
+          </g>
+          <g fill="#c9483f" stroke="rgba(120,30,25,.28)" stroke-width="1.2">
+            <circle cx="210" cy="126" r="7"/><circle cx="196" cy="140" r="7"/><circle cx="224" cy="140" r="7"/><circle cx="210" cy="154" r="7"/>
+          </g>
+          <g fill="#2f6fb8" stroke="rgba(18,52,94,.26)" stroke-width="1.2">
+            <circle cx="210" cy="14" r="7"/><circle cx="196" cy="28" r="7"/><circle cx="224" cy="28" r="7"/><circle cx="210" cy="42" r="7"/>
+          </g>
         </svg>
         <span class="gc-cta">进入棋局 →</span>
       </div>
@@ -279,97 +291,87 @@
     <span class="foot-item"><span class="foot-dot"></span><b id="clock">正在读取时间…</b></span>
     <span class="foot-sep"></span>
     <span class="foot-item">总浏览 <b id="pv" class="foot-num">—</b> 人次</span>
-    <span class="foot-sep"></span>
-    <span class="foot-item foot-muted">纯前端实现 · 托管于 Vercel</span>
   </footer>
 
 </main>
 
 <script>
-(function(){
+(function () {
+  /* ---------- 轮播 ---------- */
   var track = document.getElementById('csTrack');
-  var slides = track.children.length;
-  var dotsBox = document.getElementById('csDots');
-  var idx = 0, timer = null;
+  var slides = track ? track.querySelectorAll('.cs-slide') : [];
+  var dots = document.querySelectorAll('#csDots .cs-dot');
+  var idx = 0, timer = null, DURATION = 5200;
 
-  for (var k = 0; k < slides; k++) {
-    var b = document.createElement('button');
-    b.className = 'cs-dot' + (k === 0 ? ' on' : '');
-    b.setAttribute('type', 'button');
-    b.setAttribute('aria-label', '第 ' + (k + 1) + ' 张');
-    b.setAttribute('data-i', k);
-    b.addEventListener('click', function(e){ e.preventDefault(); go(parseInt(this.getAttribute('data-i'), 10)); });
-    dotsBox.appendChild(b);
+  function go(i) {
+    if (!slides.length) return;
+    idx = (i + slides.length) % slides.length;
+    track.style.transform = 'translateX(' + (-100 * idx) + '%)';
+    for (var k = 0; k < dots.length; k++) dots[k].classList.toggle('on', k === idx);
   }
+  function play() { stop(); timer = setInterval(function () { go(idx + 1); }, DURATION); }
+  function stop() { if (timer) { clearInterval(timer); timer = null; } }
 
-  function go(n){
-    idx = (n + slides) % slides;
-    track.style.transform = 'translateX(' + (-idx * 100) + '%)';
-    var ds = dotsBox.children;
-    for (var k = 0; k < ds.length; k++) {
-      ds[k].className = 'cs-dot' + (k === idx ? ' on' : '');
-    }
-  }
-  function next(){ go(idx + 1); }
-  function prev(){ go(idx - 1); }
-  function start(){ stop(); timer = setInterval(next, 5200); }
-  function stop(){ if (timer) { clearInterval(timer); timer = null; } }
-
-  document.getElementById('csNext').addEventListener('click', function(e){ e.preventDefault(); next(); start(); });
-  document.getElementById('csPrev').addEventListener('click', function(e){ e.preventDefault(); prev(); start(); });
+  var prev = document.getElementById('csPrev');
+  var next = document.getElementById('csNext');
+  if (prev) prev.addEventListener('click', function (e) { e.preventDefault(); go(idx - 1); play(); });
+  if (next) next.addEventListener('click', function (e) { e.preventDefault(); go(idx + 1); play(); });
+  for (var k = 0; k < dots.length; k++) (function (n) {
+    dots[n].addEventListener('click', function () { go(n); play(); });
+  })(k);
 
   var box = document.getElementById('carousel');
-  box.addEventListener('mouseenter', stop);
-  box.addEventListener('mouseleave', start);
-
-  var x0 = null;
-  box.addEventListener('touchstart', function(e){ x0 = e.touches[0].clientX; stop(); }, { passive: true });
-  box.addEventListener('touchend', function(e){
-    if (x0 === null) { return; }
-    var dx = e.changedTouches[0].clientX - x0;
-    if (Math.abs(dx) > 40) { dx < 0 ? next() : prev(); }
-    x0 = null; start();
-  }, { passive: true });
-
-  start();
-})();
-
-(function(){
-  var wk = ['星期日','星期一','星期二','星期三','星期四','星期五','星期六'];
-  function pad(n){ return n < 10 ? '0' + n : '' + n; }
-  var clock = document.getElementById('clock');
-  function tick(){
-    var d = new Date();
-    clock.textContent = d.getFullYear() + '年' + (d.getMonth() + 1) + '月' + d.getDate() + '日 '
-      + wk[d.getDay()] + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+  if (box) {
+    box.addEventListener('mouseenter', stop);
+    box.addEventListener('mouseleave', play);
+    var sx = null;
+    box.addEventListener('touchstart', function (e) { sx = e.touches[0].clientX; stop(); }, { passive: true });
+    box.addEventListener('touchend', function (e) {
+      if (sx === null) return;
+      var dx = e.changedTouches[0].clientX - sx;
+      if (Math.abs(dx) > 42) go(idx + (dx < 0 ? 1 : -1));
+      sx = null; play();
+    }, { passive: true });
   }
-  tick();
-  setInterval(tick, 1000);
+  go(0); play();
 
+  /* ---------- 本机时间 ---------- */
+  var WEEK = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
+  function pad(n) { return n < 10 ? '0' + n : '' + n; }
+  function tick() {
+    var d = new Date();
+    var el = document.getElementById('clock');
+    if (el) el.textContent = d.getFullYear() + '年' + (d.getMonth() + 1) + '月' + d.getDate() + '日 ' +
+      WEEK[d.getDay()] + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+  }
+  tick(); setInterval(tick, 1000);
+
+  /* ---------- 总浏览人次 ---------- */
   var pv = document.getElementById('pv');
-  var url = 'https://abacus.jasoncameron.dev/hit/xiefeiyue007/home';
-  var last = null;
-  try { last = localStorage.getItem('xiefeiyue007_pv_last'); } catch (e) {}
-
-  function show(n){ pv.textContent = Number(n).toLocaleString('zh-CN'); }
-
-  function load(tries){
-    fetch(url, { cache: 'no-store' })
-      .then(function(r){ if (!r.ok) { throw new Error('http ' + r.status); } return r.json(); })
-      .then(function(j){
-        if (!j || typeof j.value !== 'number') { throw new Error('bad'); }
-        show(j.value);
-        try { localStorage.setItem('xiefeiyue007_pv_last', String(j.value)); } catch (e) {}
+  var KEY = 'qp_pv_007';
+  var ENDPOINT = 'https://abacus.jasoncameron.dev/hit/xiefeiyue007/home';
+  var tried = 0;
+  function fallback() {
+    var last = localStorage.getItem(KEY);
+    if (pv) pv.textContent = (last === null ? '—' : last + '+');
+  }
+  function loadPv() {
+    if (!window.fetch) { fallback(); return; }
+    fetch(ENDPOINT, { cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error('bad ' + r.status); return r.json(); })
+      .then(function (j) {
+        var n = j && j.value;
+        if (typeof n === 'number' && isFinite(n)) {
+          if (pv) pv.textContent = String(n);
+          try { localStorage.setItem(KEY, String(n)); } catch (e) {}
+        } else { fallback(); }
       })
-      .catch(function(){
-        if (tries > 0) { setTimeout(function(){ load(tries - 1); }, 1600); return; }
-        if (last) { show(last); pv.title = '实时数据暂不可用，显示上次统计结果'; }
-        else { pv.textContent = '—'; pv.title = '统计服务暂时不可用'; }
+      .catch(function () {
+        if (++tried < 3) { setTimeout(loadPv, 1400 * tried); } else { fallback(); }
       });
   }
-  load(2);
+  loadPv();
 })();
 </script>
-
 </body>
 </html>
