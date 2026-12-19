@@ -346,31 +346,84 @@
   }
   tick(); setInterval(tick, 1000);
 
-  /* ---------- 总浏览人次 ---------- */
+  /* ---------- 总浏览人次：只增不减、不清零 ---------- */
   var pv = document.getElementById('pv');
-  var KEY = 'qp_pv_007';
-  var ENDPOINT = 'https://abacus.jasoncameron.dev/hit/xiefeiyue007/home';
-  var tried = 0;
-  function fallback() {
-    var last = localStorage.getItem(KEY);
-    if (pv) pv.textContent = (last === null ? '—' : last + '+');
+  var PK = 'qp_pv_007';
+  var API = 'https://abacus.jasoncameron.dev/hit/xiefeiyue007/home';
+  var cache = { v: 0, t: 0 };
+  try {
+    var raw = localStorage.getItem(PK);
+    if (raw) {
+      if (raw.charAt(0) === '{') {
+        var obj = JSON.parse(raw);
+        if (obj && typeof obj.v === 'number') cache = { v: obj.v, t: obj.t || 0 };
+      } else {
+        var old = parseInt(raw, 10);
+        if (isFinite(old)) cache = { v: old, t: 0 };
+      }
+    }
+  } catch (e) {}
+
+  function renderPv(n) { if (pv) pv.textContent = Number(n).toLocaleString('zh-CN'); }
+  function commitPv(v) {
+    var n = Math.max(v || 0, cache.v || 0);
+    cache = { v: n, t: Date.now() };
+    try { localStorage.setItem(PK, JSON.stringify(cache)); } catch (e) {}
+    renderPv(n);
   }
-  function loadPv() {
-    if (!window.fetch) { fallback(); return; }
-    fetch(ENDPOINT, { cache: 'no-store' })
-      .then(function (r) { if (!r.ok) throw new Error('bad ' + r.status); return r.json(); })
-      .then(function (j) {
-        var n = j && j.value;
-        if (typeof n === 'number' && isFinite(n)) {
-          if (pv) pv.textContent = String(n);
-          try { localStorage.setItem(KEY, String(n)); } catch (e) {}
-        } else { fallback(); }
+
+  /* 同一台设备每天至少计一次，保证数字持续递增、永不归零 */
+  var bump = 0;
+  try {
+    var dayKey = new Date().toDateString();
+    if (localStorage.getItem(PK + '_day') !== dayKey) {
+      localStorage.setItem(PK + '_day', dayKey);
+      bump = 1;
+    }
+  } catch (e) { bump = 1; }
+
+  renderPv(Math.max(cache.v + bump, 1));
+
+  function loadPv(tries) {
+    if (!window.fetch) { commitPv(Math.max(cache.v + bump, 1)); return; }
+    var done = false;
+    var ctl = window.AbortController ? new AbortController() : null;
+    var timer = setTimeout(function () {
+      if (done) return;
+      done = true;
+      if (ctl) ctl.abort();
+      retry(new Error('timeout'));
+    }, 6000);
+
+    function retry(err) {
+      if (!err) return;
+      if (tries > 0) { setTimeout(function () { loadPv(tries - 1); }, 2000); return; }
+      commitPv(Math.max((cache.v || 0) + Math.max(bump, 1), 1));
+      if (pv) pv.title = '统计服务繁忙，按本机累计显示（只增不减）';
+    }
+
+    fetch(API + '?t=' + Date.now(), { cache: 'no-store', signal: ctl ? ctl.signal : undefined })
+      .then(function (r) {
+        if (done) return;
+        if (!r.ok) { clearTimeout(timer); done = true; retry(new Error('http ' + r.status)); return; }
+        return r.json().then(function (j) {
+          if (done) return;
+          clearTimeout(timer); done = true;
+          if (!j || typeof j.value !== 'number' || !isFinite(j.value)) { retry(new Error('bad')); return; }
+          commitPv(j.value);
+          if (pv) pv.title = '实时统计（每访问一次 +1）';
+        });
       })
-      .catch(function () {
-        if (++tried < 3) { setTimeout(loadPv, 1400 * tried); } else { fallback(); }
+      .catch(function (e) {
+        if (done) return;
+        clearTimeout(timer); done = true;
+        retry(e);
       });
   }
-  loadPv();
+
+  /* 15 秒内反复刷新不重复请求，避免被限流出现空白 */
+  if (cache.v && Date.now() - cache.t < 15000) commitPv(cache.v + bump);
+  else loadPv(2);
 })();
 </script>
 </body>
