@@ -1,0 +1,32 @@
+name: apply-qipu-update
+
+on:
+  push:
+    paths:
+      - '.github/workflows/apply-update.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and unzip update
+        run: |
+          curl -sSL --retry 3 -o /tmp/update.zip "https://aka.doubaocdn.com/s/NOggUGsyO7"
+          unzip -o /tmp/update.zip -d .
+          ls -la *.html *.css *.js
+      - name: Commit
+        run: |
+          test -f chess.html && test -f tictactoe.html && test -f qp-ui.js
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || git commit -m "新增八种棋类页面，首页扩充到十二种棋，导航与样式同步"
+          if [ -f .github/workflows/apply-update.yml ]; then
+            git rm .github/workflows/apply-update.yml
+            git commit -m "移除临时更新 workflow"
+          fi
+          git diff --quiet origin/main || git push
