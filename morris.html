@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>成三棋 · 棋谱</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="index.html"><span class="brand-mark">棋</span>棋谱</a>
+    <nav class="nav">
+      <a href="index.html">首页</a>
+      <a href="xiangqi.html">象棋</a>
+      <a href="gomoku.html">五子棋</a>
+      <a href="go.html">围棋</a>
+      <a href="checkers.html">跳棋</a>
+      <a href="chess.html">国际象棋</a>
+      <a href="reversi.html">黑白棋</a>
+      <a href="connect4.html">四子棋</a>
+      <a href="jungle.html">斗兽棋</a>
+      <a href="draughts.html">国际跳棋</a>
+      <a href="morris.html" class="cur">成三棋</a>
+      <a href="flying.html">飞行棋</a>
+      <a href="tictactoe.html">井字棋</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="page-head">
+    <h1>成三棋</h1>
+    <p>又称九子棋。双方各九子，先在盘面布子，再沿线走子。三子连成一线即可提掉对方一子，把对方打到不足三子或困死即获胜。</p>
+  </div>
+
+  <div class="layout">
+    <div class="card board-holder">
+      <canvas id="board"></canvas>
+    </div>
+
+    <aside class="card">
+      <div class="panel-block">
+        <div class="panel-title">对局方式</div>
+        <div class="modes three">
+          <button class="mode-btn active" data-mode="ai">人机对弈</button>
+          <button class="mode-btn" data-mode="pvp">真人对战</button>
+          <button class="mode-btn" data-mode="end">残局对战</button>
+        </div>
+        <div id="endPick" style="display:none;margin-top:10px;">
+          <div class="panel-title" style="margin-bottom:8px;">选择残局</div>
+          <div class="modes three" id="endList"></div>
+        </div>
+      </div>
+
+      <div class="panel-block">
+        <div class="status-box"><span class="dot black" id="turnDot"></span><span id="status">黑方布子</span></div>
+        <div class="btn-row" style="margin-top:12px;">
+          <button class="btn btn-primary" id="restart">重新开始</button>
+          <button class="btn btn-ghost" id="undo">悔一步</button>
+        </div>
+      </div>
+
+      <div class="panel-block">
+        <div class="meta-row"><span>回合</span><b id="moves">0</b></div>
+        <div class="meta-row"><span>黑 / 白 盘面</span><b id="alive">0 / 0</b></div>
+        <div class="meta-row"><span>上一步</span><b id="lastMove">—</b></div>
+      </div>
+
+      <div class="panel-block">
+        <div class="hint" id="hint">你执黑先行，AI 执白。布子阶段轮流把棋子放到空点；三子连成一线就成三，可以提掉对方一子。</div>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<script src="qp-ui.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  var S = 64, M = 42, W = 6 * S + 2 * M, H = W;
+  var cv = QP.$('board'), ctx = cv.getContext('2d');
+  cv._w = W;
+
+  function setCanvas() {
+    var dpr = window.devicePixelRatio || 1;
+    cv.width = W * dpr; cv.height = H * dpr;
+    cv.style.width = W + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  var PTS = [
+    [0, 0], [3, 0], [6, 0], [6, 3], [6, 6], [3, 6], [0, 6], [0, 3],
+    [1, 1], [3, 1], [5, 1], [5, 3], [5, 5], [3, 5], [1, 5], [1, 3],
+    [2, 2], [3, 2], [4, 2], [4, 3], [4, 4], [3, 4], [2, 4], [2, 3]
+  ];
+  var MILLS = [
+    [0, 1, 2], [2, 3, 4], [4, 5, 6], [6, 7, 0],
+    [8, 9, 10], [10, 11, 12], [12, 13, 14], [14, 15, 8],
+    [16, 17, 18], [18, 19, 20], [20, 21, 22], [22, 23, 16],
+    [1, 9, 17], [3, 11, 19], [5, 13, 21], [7, 15, 23]
+  ];
+  var MILLS_OF = (function () {
+    var out = []; for (var i = 0; i < 24; i++) out.push([]);
+    MILLS.forEach(function (m) { m.forEach(function (x) { out[x].push(m); }); });
+    return out;
+  })();
+  var ADJ = (function () {
+    var a = []; for (var i = 0; i < 24; i++) a.push([]);
+    function link(x, y) { if (a[x].indexOf(y) < 0) { a[x].push(y); a[y].push(x); } }
+    [0, 1, 2, 3, 4, 5, 6, 7].forEach(function (v, i, arr) { link(v, arr[(i + 1) % 8]); });
+    [8, 9, 10, 11, 12, 13, 14, 15].forEach(function (v, i, arr) { link(v, arr[(i + 1) % 8]); });
+    [16, 17, 18, 19, 20, 21, 22, 23].forEach(function (v, i, arr) { link(v, arr[(i + 1) % 8]); });
+    [[1, 9], [9, 17], [3, 11], [11, 19], [5, 13], [13, 21], [7, 15], [15, 23]].forEach(function (e) { link(e[0], e[1]); });
+    return a;
+  })();
+  var SEGS = (function () {
+    var seen = {}, segs = [];
+    for (var i = 0; i < 24; i++) ADJ[i].forEach(function (j) {
+      var k = i < j ? i + '-' + j : j + '-' + i;
+      if (!seen[k]) { seen[k] = 1; segs.push([i, j]); }
+    });
+    return segs;
+  })();
+
+  function pointName(i) { return 'abcdefg'[PTS[i][0]] + (PTS[i][1] + 1); }
+
+  var PRESETS = [
+    { name: '一步成三', hint: '黑方先走。把中圈的棋子挪到上方中线，立刻三子连成一线，提掉白方一子。',
+      pieces: { 1: [1, 17, 10, 4, 6, 12, 14, 21, 23], 2: [0, 2, 3, 5, 8, 11, 13, 18, 20] } },
+    { name: '三子飞棋', hint: '黑方只剩三子，进入「飞棋」阶段，可以把棋子飞到任意空点。找一找一步成三的机会。',
+      pieces: { 1: [4, 6, 20], 2: [1, 3, 10, 12, 19] } },
+    { name: '残局缠斗', hint: '黑方先走。双方各剩六子，谁能先抢到中间的通路，谁就能连续成三提子。',
+      pieces: { 1: [0, 2, 9, 14, 16, 21], 2: [4, 6, 11, 13, 18, 23] } }
+  ];
+
+  function count(b, p) { var n = 0; for (var i = 0; i < 24; i++) if (b[i] === p) n++; return n; }
+  function millsAt(b, i, p) {
+    var ms = MILLS_OF[i], n = 0;
+    for (var k = 0; k < ms.length; k++) if (b[ms[k][0]] === p && b[ms[k][1]] === p && b[ms[k][2]] === p) n++;
+    return n;
+  }
+  function inMill(b, i, p) { return millsAt(b, i, p) > 0; }
+  function pieceMoves(b, i, on) {
+    var out = [], j;
+    if (on === 3) { for (j = 0; j < 24; j++) if (b[j] === 0) out.push(j); return out; }
+    for (j = 0; j < ADJ[i].length; j++) if (b[ADJ[i][j]] === 0) out.push(ADJ[i][j]);
+    return out;
+  }
+  function movablePieces(b, p) {
+    var on = count(b, p), out = [];
+    for (var i = 0; i < 24; i++) if (b[i] === p && pieceMoves(b, i, on).length) out.push(i);
+    return out;
+  }
+  function removable(b, opp) {
+    var all = [], free = [];
+    for (var i = 0; i < 24; i++) if (b[i] === opp) { all.push(i); if (!inMill(b, i, opp)) free.push(i); }
+    return free.length ? free : all;
+  }
+
+  function scoreBoard(b, p) {
+    var opp = 3 - p, s = (count(b, p) - count(b, opp)) * 100, mi, k, m, mine, theirs;
+    for (mi = 0; mi < MILLS.length; mi++) {
+      m = MILLS[mi]; mine = 0; theirs = 0;
+      for (k = 0; k < 3; k++) { if (b[m[k]] === p) mine++; else if (b[m[k]] === opp) theirs++; }
+      if (mine === 3) s += 90; else if (mine === 2 && theirs === 0) s += 18;
+      if (theirs === 3) s -= 90; else if (theirs === 2 && mine === 0) s -= 20;
+    }
+    return s;
+  }
+
+  /* ---------- 状态 ---------- */
+  var state = { b: null, turn: 1, toPlace: { 1: 9, 2: 9 }, mode: 'ai', preset: 0, sel: -1, targets: {}, removing: false, remList: [], last: null, moves: 0, over: false, thinking: false, history: [] };
+
+  function snap() { return { b: state.b, turn: state.turn, toPlace: { 1: state.toPlace[1], 2: state.toPlace[2] }, moves: state.moves, last: state.last }; }
+
+  function updateMeta() {
+    QP.meta('moves', state.moves);
+    QP.meta('alive', count(state.b, 1) + ' / ' + count(state.b, 2));
+    QP.meta('lastMove', state.last != null ? pointName(state.last) : '—');
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = '#f6eedc';
+    ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = '#9c8468'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+    SEGS.forEach(function (s) {
+      var a = PTS[s[0]], b = PTS[s[1]];
+      ctx.beginPath();
+      ctx.moveTo(M + a[0] * S, M + a[1] * S);
+      ctx.lineTo(M + b[0] * S, M + b[1] * S);
+      ctx.stroke();
+    });
+    ctx.fillStyle = '#9c8468';
+    PTS.forEach(function (p) {
+      ctx.beginPath(); ctx.arc(M + p[0] * S, M + p[1] * S, 5, 0, Math.PI * 2); ctx.fill();
+    });
+    if (state.last != null) {
+      ctx.beginPath(); ctx.arc(M + PTS[state.last][0] * S, M + PTS[state.last][1] * S, 30, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,205,90,.40)'; ctx.fill();
+    }
+    if (state.sel >= 0) {
+      ctx.beginPath(); ctx.arc(M + PTS[state.sel][0] * S, M + PTS[state.sel][1] * S, 29, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(63,143,176,.95)'; ctx.lineWidth = 4; ctx.stroke();
+    }
+    for (var k in state.targets) {
+      var t = PTS[+k];
+      ctx.beginPath(); ctx.arc(M + t[0] * S, M + t[1] * S, 9, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(47,127,110,.65)'; ctx.fill();
+    }
+    if (state.removing) {
+      state.remList.forEach(function (i) {
+        var p = PTS[i];
+        ctx.beginPath(); ctx.arc(M + p[0] * S, M + p[1] * S, 27, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(201,72,63,.95)'; ctx.lineWidth = 4; ctx.stroke();
+      });
+    }
+    for (var i = 0; i < 24; i++) {
+      var v = state.b[i];
+      if (!v) continue;
+      var cx = M + PTS[i][0] * S, cy = M + PTS[i][1] * S, rad = 23;
+      ctx.beginPath(); ctx.arc(cx + 1, cy + 3, rad, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(60,40,20,.18)'; ctx.fill();
+      var gr = ctx.createRadialGradient(cx - rad * 0.35, cy - rad * 0.4, 2, cx, cy, rad);
+      if (v === 1) { gr.addColorStop(0, '#5a6a80'); gr.addColorStop(1, '#1e2836'); }
+      else { gr.addColorStop(0, '#ffffff'); gr.addColorStop(1, '#e8e1d2'); }
+      ctx.beginPath(); ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+      ctx.fillStyle = gr; ctx.fill();
+      ctx.lineWidth = 1.5; ctx.strokeStyle = v === 1 ? 'rgba(0,0,0,.4)' : 'rgba(130,116,96,.55)'; ctx.stroke();
+    }
+  }
+
+  function statusTurn() {
+    var t = state.turn, name = t === 1 ? '黑方' : '白方';
+    if (state.toPlace[t] > 0) {
+      QP.status(name + '布子（还剩 ' + state.toPlace[t] + ' 子）', t === 1 ? 'black' : 'warn');
+    } else {
+      var on = count(state.b, t);
+      QP.status(name + (on === 3 ? '飞棋' : '走棋'), t === 1 ? 'black' : 'warn');
+    }
+  }
+
+  function win(p, why) {
+    state.over = true;
+    QP.status((p === 1 ? '黑方' : '白方') + '获胜！', p === 1 ? 'black' : 'warn');
+    QP.hint(why + '，本局结束。');
+  }
+
+  function checkEnd() {
+    var b = state.b;
+    if (state.toPlace[1] === 0 && state.toPlace[2] === 0) {
+      if (count(b, 2) < 3) { win(1, '白方只剩两子，无法再战'); return true; }
+      if (count(b, 1) < 3) { win(2, '黑方只剩两子，无法再战'); return true; }
+      if (state.turn === 1 && movablePieces(b, 1).length === 0) { win(2, '黑方无子可动，被彻底封死'); return true; }
+      if (state.turn === 2 && movablePieces(b, 2).length === 0) { win(1, '白方无子可动，被彻底封死'); return true; }
+    }
+    return false;
+  }
+
+  function endTurn(who) {
+    state.moves++;
+    state.turn = 3 - who;
+    state.sel = -1; state.targets = {}; state.removing = false; state.remList = [];
+    draw(); updateMeta();
+    if (checkEnd()) return;
+    statusTurn();
+    maybeAI();
+  }
+
+  function doRemove(i) {
+    state.b[i] = 0;
+    state.removing = false; state.remList = [];
+    draw(); updateMeta();
+    endTurn(state.turn);
+  }
+
+  function postAction(who, dest) {
+    if (millsAt(state.b, dest, who) > 0) {
+      state.remList = removable(state.b, 3 - who);
+      state.removing = true; state.sel = -1; state.targets = {};
+      draw(); updateMeta();
+      if (state.mode !== 'pvp' && who === 2) {
+        state.thinking = true;
+        QP.status('AI 成三，正在提子…', 'warn');
+        setTimeout(function () {
+          state.thinking = false;
+          if (state.over) return;
+          var cand = state.remList, best = cand[0], bsc = -Infinity;
+          for (var c = 0; c < cand.length; c++) {
+            var nb = state.b.slice(); nb[cand[c]] = 0;
+            var v = scoreBoard(nb, 2);
+            if (v > bsc) { bsc = v; best = cand[c]; }
+          }
+          doRemove(best);
+        }, 240);
+        return;
+      }
+      QP.status((who === 1 ? '黑方' : '白方') + '成三，请提掉一颗' + (who === 1 ? '白子' : '黑子'), who === 1 ? 'black' : 'warn');
+      return;
+    }
+    endTurn(who);
+  }
+
+  function maybeAI() {
+    if (state.over || state.mode === 'pvp' || state.turn !== 2) return;
+    state.thinking = true;
+    QP.status('AI 思考中…', 'warn');
+    setTimeout(function () {
+      state.thinking = false;
+      if (state.over) return;
+      aiAct(2);
+    }, 70);
+  }
+
+  function aiAct(who) {
+    var b = state.b, opp = 3 - who, i;
+    var placing = state.toPlace[who] > 0;
+    var moves = [];
+    if (placing) {
+      for (i = 0; i < 24; i++) if (b[i] === 0) moves.push({ to: i });
+    } else {
+      var on = count(b, who);
+      for (i = 0; i < 24; i++) if (b[i] === who) {
+        pieceMoves(b, i, on).forEach(function (t) { moves.push({ from: i, to: t }); });
+      }
+    }
+    if (!moves.length) { win(opp, (who === 1 ? '黑方' : '白方') + '无子可动'); return; }
+    var best = null, bs = -Infinity;
+    for (var k = 0; k < moves.length; k++) {
+      var m = moves[k], nb = b.slice();
+      nb[m.to] = who;
+      if (m.from != null) nb[m.from] = 0;
+      var sc;
+      if (millsAt(nb, m.to, who) > 0) {
+        var cand = removable(nb, opp), bsc = -Infinity;
+        for (var c = 0; c < cand.length; c++) {
+          var nb2 = nb.slice(); nb2[cand[c]] = 0;
+          var v = scoreBoard(nb2, who);
+          if (v > bsc) bsc = v;
+        }
+        sc = bsc;
+      } else sc = scoreBoard(nb, who);
+      sc += Math.random() * 3;
+      if (sc > bs) { bs = sc; best = m; }
+    }
+    state.history.push(snap());
+    if (best.from != null) state.b[best.from] = 0;
+    state.b[best.to] = who;
+    if (placing) state.toPlace[who]--;
+    state.last = best.to;
+    draw(); updateMeta();
+    postAction(who, best.to);
+  }
+
+  function hitPoint(e) {
+    var rect = cv.getBoundingClientRect();
+    var x = (e.clientX - rect.left) * (W / rect.width);
+    var y = (e.clientY - rect.top) * (H / rect.height);
+    var best = -1, bd = 30 * 30;
+    for (var i = 0; i < 24; i++) {
+      var px = M + PTS[i][0] * S, py = M + PTS[i][1] * S;
+      var d = (px - x) * (px - x) + (py - y) * (py - y);
+      if (d < bd) { bd = d; best = i; }
+    }
+    return best;
+  }
+
+  cv.addEventListener('click', function (e) {
+    if (state.over || state.thinking) return;
+    if (state.mode !== 'pvp' && state.turn !== 1) return;
+    var i = hitPoint(e);
+    if (i < 0) return;
+    if (state.removing) {
+      if (state.remList.indexOf(i) >= 0) doRemove(i);
+      return;
+    }
+    var placing = state.toPlace[state.turn] > 0;
+    if (placing) {
+      if (state.b[i] !== 0) return;
+      state.history.push(snap());
+      state.b[i] = state.turn; state.toPlace[state.turn]--; state.last = i;
+      draw(); updateMeta();
+      postAction(state.turn, i);
+      return;
+    }
+    if (state.targets[i]) {
+      var from = state.sel, to = i;
+      state.history.push(snap());
+      state.b[to] = state.turn; state.b[from] = 0; state.last = to;
+      draw(); updateMeta();
+      postAction(state.turn, to);
+      return;
+    }
+    if (state.b[i] === state.turn) {
+      state.sel = i; state.targets = {};
+      pieceMoves(state.b, i, count(state.b, state.turn)).forEach(function (t) { state.targets[t] = 1; });
+      draw();
+    } else { state.sel = -1; state.targets = {}; draw(); }
+  });
+
+  function newGame(presetIdx) {
+    var presets;
+    if (state.mode === 'end') {
+      var pre = PRESETS[presetIdx == null ? state.preset : presetIdx];
+      state.preset = presetIdx == null ? state.preset : presetIdx;
+      state.b = new Array(24).fill(0);
+      pre.pieces[1].forEach(function (i) { state.b[i] = 1; });
+      pre.pieces[2].forEach(function (i) { state.b[i] = 2; });
+      state.toPlace = { 1: 0, 2: 0 };
+      QP.hint(pre.hint);
+    } else {
+      state.b = new Array(24).fill(0);
+      state.toPlace = { 1: 9, 2: 9 };
+      QP.hint(state.mode === 'ai' ? '你执黑先行，AI 执白。布子阶段轮流把棋子放到空点；三子连成一线就成三，可以提掉对方一子。'
+        : '真人对战：黑先白后，两人轮流在同一台设备上布子、走子、提子。');
+    }
+    state.turn = 1; state.sel = -1; state.targets = {}; state.removing = false; state.remList = [];
+    state.last = null; state.moves = 0; state.over = false; state.thinking = false; state.history = [];
+    draw(); updateMeta(); statusTurn();
+  }
+
+  QP.modes(function (mode) {
+    state.mode = mode;
+    if (mode === 'end') { state.preset = 0; QP.endList(PRESETS, pickEnd, 0); newGame(0); }
+    else newGame(state.preset);
+  });
+
+  function pickEnd(i) { state.preset = i; newGame(i); }
+
+  QP.$('restart').addEventListener('click', function () { newGame(state.preset); });
+
+  QP.$('undo').addEventListener('click', function () {
+    if (state.thinking) return;
+    var need = state.mode === 'pvp' ? 1 : 2;
+    for (var k = 0; k < need; k++) {
+      var h = state.history.pop();
+      if (!h) break;
+      state.b = h.b; state.turn = h.turn; state.toPlace = { 1: h.toPlace[1], 2: h.toPlace[2] };
+      state.moves = h.moves; state.last = h.last;
+    }
+    state.over = false; state.removing = false; state.remList = []; state.sel = -1; state.targets = {};
+    draw(); updateMeta(); statusTurn();
+  });
+
+  QP.endList(PRESETS, pickEnd, 0);
+  setCanvas();
+  newGame(0);
+})();
+</script>
+</body>
+</html>

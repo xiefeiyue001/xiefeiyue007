@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>飞行棋 · 棋谱</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="index.html"><span class="brand-mark">棋</span>棋谱</a>
+    <nav class="nav">
+      <a href="index.html">首页</a>
+      <a href="xiangqi.html">象棋</a>
+      <a href="gomoku.html">五子棋</a>
+      <a href="go.html">围棋</a>
+      <a href="checkers.html">跳棋</a>
+      <a href="chess.html">国际象棋</a>
+      <a href="reversi.html">黑白棋</a>
+      <a href="connect4.html">四子棋</a>
+      <a href="jungle.html">斗兽棋</a>
+      <a href="draughts.html">国际跳棋</a>
+      <a href="morris.html">成三棋</a>
+      <a href="flying.html" class="cur">飞行棋</a>
+      <a href="tictactoe.html">井字棋</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="page-head">
+    <h1>飞行棋</h1>
+    <p>红蓝双方各四架飞机，绕场一圈后进入归航跑道。掷出 6 点才能起飞，掷出 6 点还能再掷一次，撞到对方飞机可将其送回停机坪。</p>
+  </div>
+
+  <div class="layout">
+    <div class="card board-holder">
+      <canvas id="board"></canvas>
+    </div>
+
+    <aside class="card">
+      <div class="panel-block">
+        <div class="panel-title">对局方式</div>
+        <div class="modes three">
+          <button class="mode-btn active" data-mode="ai">人机对弈</button>
+          <button class="mode-btn" data-mode="pvp">真人对战</button>
+          <button class="mode-btn" data-mode="end">残局对战</button>
+        </div>
+        <div id="endPick" style="display:none;margin-top:10px;">
+          <div class="panel-title" style="margin-bottom:8px;">选择残局</div>
+          <div class="modes three" id="endList"></div>
+        </div>
+      </div>
+
+      <div class="panel-block">
+        <div class="status-box"><span class="dot red" id="turnDot"></span><span id="status">红方掷骰子</span></div>
+        <div class="btn-row" style="margin-top:12px;">
+          <button class="btn btn-primary" id="rollBtn">掷骰子</button>
+          <button class="btn btn-ghost" id="restart">重新开始</button>
+          <button class="btn btn-ghost" id="undo">悔一步</button>
+        </div>
+      </div>
+
+      <div class="panel-block">
+        <div class="meta-row"><span>骰子</span><b id="dice">—</b></div>
+        <div class="meta-row"><span>红 / 蓝 已到达</span><b id="alive">0 / 0</b></div>
+        <div class="meta-row"><span>回合</span><b id="moves">0</b></div>
+      </div>
+
+      <div class="panel-block">
+        <div class="hint" id="hint">你执红先行。点「掷骰子」，掷出 6 点才能把飞机从停机坪送上跑道；掷出点数后点一下要移动的飞机。</div>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<script src="qp-ui.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  var W = 560, H = 560, CX = 280, CY = 280;
+  var cv = QP.$('board'), ctx = cv.getContext('2d');
+  cv._w = W;
+
+  function setCanvas() {
+    var dpr = window.devicePixelRatio || 1;
+    cv.width = W * dpr; cv.height = H * dpr;
+    cv.style.width = W + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  var R_TRACK = 212, R_OUT = 246, R_IN = 178;
+  var SLOT_OFF = [[-19, -19], [19, -19], [-19, 19], [19, 19]];
+  var HANGAR = { 1: [202, 202], 2: [358, 358] };
+
+  function trackPos(i) {
+    i = ((i % 52) + 52) % 52;
+    var ang = (-90 + i * 360 / 52) * Math.PI / 180;
+    return [CX + R_TRACK * Math.cos(ang), CY + R_TRACK * Math.sin(ang)];
+  }
+  function homePos(p, idx) {
+    var ang = (p === 1 ? -90 : 90) * Math.PI / 180;
+    var rad = 170 - idx * 24;
+    return [CX + rad * Math.cos(ang), CY + rad * Math.sin(ang)];
+  }
+  function startOf(p) { return p === 1 ? 0 : 26; }
+  function planePos(p, i, t) {
+    if (t === -1) {
+      var hc = HANGAR[p], off = SLOT_OFF[i];
+      return [hc[0] + off[0], hc[1] + off[1]];
+    }
+    if (t <= 51) return trackPos(startOf(p) + t);
+    return homePos(p, t - 52);
+  }
+
+  var START_RED = [10, 20, 34, -1], START_BLUE = [6, 18, 28, 52];
+
+  function clonePlanes(src) {
+    return { 1: src[1].slice(), 2: src[2].slice() };
+  }
+  function presetPlanes(red, blue) { return { 1: red.slice(), 2: blue.slice() }; }
+
+  var PRESETS = [
+    { name: '临门一脚', hint: '红方先行。红方飞机停在距终点 3 步处，蓝方停在距终点 6 步处，谁先掷出需要的点数谁就获胜。',
+      planes: presetPlanes([54, 57, 57, 57], [51, 57, 57, 57]) },
+    { name: '中盘缠斗', hint: '红方先行。双方各有三架在途、一架待发，红方还有一架停在停机坪，掷出 6 点才能起飞。',
+      planes: presetPlanes([12, 20, 34, -1], [6, 18, 28, 52]) },
+    { name: '归巢竞速', hint: '红方先行。双方四架飞机全部进入归航跑道，比的就是谁先掷出恰好进终点的点数。',
+      planes: presetPlanes([40, 44, 48, 52], [41, 45, 49, 53]) }
+  ];
+
+  function validMoves(p, r) {
+    var out = [], arr = state.planes[p], i;
+    for (i = 0; i < 4; i++) {
+      var t = arr[i];
+      if (t === 57) continue;
+      if (t === -1) {
+        if (r === 6 && canLand(p, i, 0)) out.push({ i: i, from: -1, to: 0 });
+        continue;
+      }
+      var nt = t + r;
+      if (nt > 57) continue;
+      if (canLand(p, i, nt)) out.push({ i: i, from: t, to: nt });
+    }
+    return out;
+  }
+  function canLand(p, idx, nt) {
+    var arr = state.planes[p];
+    for (var k = 0; k < 4; k++) if (k !== idx && arr[k] === nt) return false;
+    return true;
+  }
+  function kickCount(p, nt) {
+    if (nt < 0 || nt > 51) return 0;
+    var opp = 3 - p, oa = state.planes[opp], cell = (startOf(p) + nt) % 52, n = 0;
+    for (var k = 0; k < 4; k++) {
+      var t = oa[k];
+      if (t >= 0 && t <= 51 && (startOf(opp) + t) % 52 === cell) n++;
+    }
+    return n;
+  }
+
+  /* ---------- 状态 ---------- */
+  var state = { planes: null, turn: 1, mode: 'ai', preset: 0, dice: 0, phase: 'roll', valid: [], last: null, moves: 0, over: false, history: [] };
+  function isAI() { return state.mode !== 'pvp' && state.turn === 2; }
+  function snap() { return { planes: clonePlanes(state.planes), turn: state.turn, moves: state.moves, dice: state.dice, last: state.last }; }
+
+  function updateMeta() {
+    QP.meta('dice', state.dice ? state.dice + ' 点' : '—');
+    var r = 0, b = 0;
+    state.planes[1].forEach(function (t) { if (t === 57) r++; });
+    state.planes[2].forEach(function (t) { if (t === 57) b++; });
+    QP.meta('alive', r + ' / ' + b);
+    QP.meta('moves', state.moves);
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = '#f7f9fc';
+    ctx.fillRect(0, 0, W, H);
+
+    /* 外环跑道带 */
+    ctx.beginPath(); ctx.arc(CX, CY, R_OUT, 0, Math.PI * 2);
+    ctx.fillStyle = '#e8edf5'; ctx.fill();
+    ctx.beginPath(); ctx.arc(CX, CY, R_IN, 0, Math.PI * 2);
+    ctx.fillStyle = '#f7f9fc'; ctx.fill();
+
+    /* 52 个跑道格 */
+    for (var i = 0; i < 52; i++) {
+      var p = trackPos(i);
+      ctx.beginPath(); ctx.arc(p[0], p[1], 15, 0, Math.PI * 2);
+      if (i === 0) { ctx.fillStyle = '#f6c9c2'; ctx.strokeStyle = '#c9483f'; }
+      else if (i === 26) { ctx.fillStyle = '#c3d7f4'; ctx.strokeStyle = '#2f6fb8'; }
+      else { ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#c8d2e0'; }
+      ctx.fill(); ctx.lineWidth = 2; ctx.stroke();
+    }
+
+    /* 停机坪 */
+    [1, 2].forEach(function (pl) {
+      var h = HANGAR[pl];
+      ctx.beginPath();
+      if (ctx.roundRect) { ctx.roundRect(h[0] - 46, h[1] - 46, 92, 92, 18); }
+      else { ctx.rect(h[0] - 46, h[1] - 46, 92, 92); }
+      ctx.fillStyle = pl === 1 ? 'rgba(201,72,63,.07)' : 'rgba(47,111,184,.08)'; ctx.fill();
+      ctx.lineWidth = 2; ctx.strokeStyle = pl === 1 ? 'rgba(201,72,63,.35)' : 'rgba(47,111,184,.35)'; ctx.stroke();
+      for (var k = 0; k < 4; k++) {
+        ctx.beginPath(); ctx.arc(h[0] + SLOT_OFF[k][0], h[1] + SLOT_OFF[k][1], 16, 0, Math.PI * 2);
+        ctx.strokeStyle = pl === 1 ? 'rgba(201,72,63,.30)' : 'rgba(47,111,184,.30)'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 4]); ctx.stroke(); ctx.setLineDash([]);
+      }
+    });
+
+    /* 归航跑道 */
+    [1, 2].forEach(function (pl) {
+      for (var idx = 0; idx < 6; idx++) {
+        var hp = homePos(pl, idx);
+        ctx.beginPath(); ctx.arc(hp[0], hp[1], 11, 0, Math.PI * 2);
+        ctx.fillStyle = pl === 1 ? 'rgba(201,72,63,.16)' : 'rgba(47,111,184,.18)'; ctx.fill();
+        ctx.lineWidth = 1.5; ctx.strokeStyle = pl === 1 ? 'rgba(201,72,63,.55)' : 'rgba(47,111,184,.55)'; ctx.stroke();
+      }
+    });
+
+    /* 中心终点 */
+    ctx.beginPath(); ctx.arc(CX, CY, 27, 0, Math.PI * 2);
+    ctx.fillStyle = '#fff3cf'; ctx.fill();
+    ctx.lineWidth = 2.5; ctx.strokeStyle = '#d9a63a'; ctx.stroke();
+    ctx.fillStyle = '#b8862a'; ctx.font = 'bold 17px "PingFang SC","Microsoft YaHei",sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('终点', CX, CY + 1);
+
+    /* 可走飞机提示 & 落点提示 */
+    state.valid.forEach(function (m) {
+      var fp = planePos(state.turn, m.i, m.from);
+      ctx.beginPath(); ctx.arc(fp[0], fp[1], 20, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(255,166,32,.95)'; ctx.lineWidth = 3.5; ctx.stroke();
+      var tp = planePos(state.turn, m.i, m.to);
+      ctx.beginPath(); ctx.arc(tp[0], tp[1], 5.5, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(47,127,110,.75)'; ctx.fill();
+    });
+
+    /* 最近移动的飞机 */
+    if (state.last) {
+      var lp = planePos(state.last.p, state.last.i, state.planes[state.last.p][state.last.i]);
+      ctx.beginPath(); ctx.arc(lp[0], lp[1], 19, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(255,205,90,.9)'; ctx.lineWidth = 3; ctx.stroke();
+    }
+
+    /* 飞机 */
+    [1, 2].forEach(function (pl) {
+      for (var k = 0; k < 4; k++) {
+        var t = state.planes[pl][k];
+        var pos = planePos(pl, k, t);
+        var x = pos[0], y = pos[1], rad = 13;
+        ctx.beginPath(); ctx.arc(x + 1, y + 2, rad, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(0,0,0,.16)'; ctx.fill();
+        var gr = ctx.createRadialGradient(x - rad * 0.35, y - rad * 0.4, 1, x, y, rad);
+        if (pl === 1) { gr.addColorStop(0, '#ff9187'); gr.addColorStop(1, '#d24a41'); }
+        else { gr.addColorStop(0, '#7fb2ec'); gr.addColorStop(1, '#2f6fb8'); }
+        ctx.beginPath(); ctx.arc(x, y, rad, 0, Math.PI * 2);
+        ctx.fillStyle = gr; ctx.fill();
+        ctx.lineWidth = 1.5; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+        ctx.beginPath(); ctx.arc(x - 3.5, y - 4, 3.2, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.fill();
+        if (t === 57) {
+          ctx.fillStyle = '#ffffff'; ctx.font = 'bold 11px sans-serif';
+          ctx.fillText('✓', x, y + 4.5);
+        }
+      }
+    });
+  }
+
+  function updateStatus() {
+    if (state.over) return;
+    var name = state.turn === 1 ? '红方' : '蓝方';
+    if (state.mode !== 'pvp' && state.turn === 2 && state.phase === 'roll') { QP.status('蓝方（AI）准备掷骰子…', 'warn'); return; }
+    if (state.phase === 'roll') QP.status(name + '掷骰子', state.turn === 1 ? 'red' : 'warn');
+    else if (state.phase === 'move') QP.status(name + '移动飞机', state.turn === 1 ? 'red' : 'warn');
+  }
+
+  function beginTurn() {
+    state.phase = 'roll'; state.valid = []; state.dice = 0;
+    updateMeta(); draw(); updateStatus();
+    if (isAI()) setTimeout(aiRoll, 600);
+  }
+
+  function endTurn() {
+    state.turn = 3 - state.turn;
+    state.moves++;
+    beginTurn();
+  }
+
+  function rollDice() {
+    if (state.over || state.phase !== 'roll') return;
+    var r = 1 + Math.floor(Math.random() * 6);
+    state.dice = r;
+    state.phase = 'move';
+    state.valid = validMoves(state.turn, r);
+    QP.meta('dice', r + ' 点');
+    draw();
+    if (!state.valid.length) {
+      QP.status('掷出 ' + r + ' 点，没有可走的飞机', state.turn === 1 ? 'red' : 'warn');
+      QP.hint('掷出 ' + r + ' 点，但当前没有可以移动的飞机，' + (r === 6 ? '重掷一次。' : '轮到对方。'));
+      state.phase = 'wait';
+      setTimeout(function () {
+        if (state.over) return;
+        if (r === 6) { state.phase = 'roll'; updateStatus(); if (isAI()) setTimeout(aiRoll, 500); }
+        else endTurn();
+      }, 850);
+      return;
+    }
+    if (isAI()) { QP.status('蓝方（AI）思考中…', 'warn'); setTimeout(aiPick, 450); return; }
+    QP.status('掷出 ' + r + ' 点，请选择飞机', state.turn === 1 ? 'red' : 'warn');
+    QP.hint('掷出 ' + r + ' 点：点击带橙色圆圈的飞机移动。' + (r === 6 ? '掷出 6 点，走完还能再掷一次。' : ''));
+  }
+
+  function aiRoll() {
+    if (state.over || state.phase !== 'roll' || state.turn !== 2) return;
+    rollDice();
+  }
+
+  function aiPick() {
+    if (state.over || state.phase !== 'move' || state.turn !== 2) return;
+    var best = null, bs = -Infinity;
+    state.valid.forEach(function (m) {
+      var sc = m.to + (m.to === 57 ? 300 : 0) + (m.from === -1 ? 40 : 0) + kickCount(2, m.to) * 150 + Math.random() * 10;
+      if (sc > bs) { bs = sc; best = m; }
+    });
+    if (best) doMove(best);
+  }
+
+  function doMove(m) {
+    var p = state.turn, arr = state.planes[p], r = state.dice;
+    state.history.push(snap());
+    arr[m.i] = m.to;
+    var kicked = 0;
+    if (m.to >= 0 && m.to <= 51) {
+      var opp = 3 - p, oa = state.planes[opp], cell = (startOf(p) + m.to) % 52;
+      for (var k = 0; k < 4; k++) {
+        var t = oa[k];
+        if (t >= 0 && t <= 51 && (startOf(opp) + t) % 52 === cell) { oa[k] = -1; kicked++; }
+      }
+    }
+    state.last = { p: p, i: m.i };
+    state.phase = 'wait';
+    state.valid = [];
+    draw(); updateMeta();
+    var name = p === 1 ? '红方' : '蓝方';
+    var done = arr.every(function (t) { return t === 57; });
+    if (done) {
+      state.over = true;
+      QP.status(name + '四机全部到达，胜！', p === 1 ? 'red' : 'warn');
+      QP.hint(name + '四架飞机全部进入终点，本局获胜。点「重新开始」再来一局。');
+      return;
+    }
+    var msg = '';
+    if (m.to === 57) msg += '一架飞机到达终点！';
+    if (kicked) msg += '撞掉对方 ' + kicked + ' 架飞机！';
+    if (r === 6) {
+      QP.hint((msg ? msg + ' ' : '') + '掷出 6 点，' + name + '再掷一次。');
+      state.phase = 'roll';
+      updateStatus();
+      if (isAI()) setTimeout(aiRoll, 450);
+      return;
+    }
+    if (msg) QP.hint(msg);
+    endTurn();
+  }
+
+  cv.addEventListener('click', function (e) {
+    if (state.over || state.phase !== 'move') return;
+    if (state.mode !== 'pvp' && state.turn !== 1) return;
+    var rect = cv.getBoundingClientRect();
+    var x = (e.clientX - rect.left) * (W / rect.width);
+    var y = (e.clientY - rect.top) * (H / rect.height);
+    var best = null, bd = 26 * 26;
+    state.valid.forEach(function (m) {
+      var fp = planePos(state.turn, m.i, m.from);
+      var d = (fp[0] - x) * (fp[0] - x) + (fp[1] - y) * (fp[1] - y);
+      if (d < bd) { bd = d; best = m; }
+    });
+    if (best) doMove(best);
+  });
+
+  QP.$('rollBtn').addEventListener('click', function () { rollDice(); });
+
+  function newGame(presetIdx) {
+    if (state.mode === 'end') {
+      var pre = PRESETS[presetIdx == null ? state.preset : presetIdx];
+      state.preset = presetIdx == null ? state.preset : presetIdx;
+      state.planes = clonePlanes(pre.planes);
+      QP.hint(pre.hint);
+    } else {
+      state.planes = clonePlanes({ 1: [-1, -1, -1, -1], 2: [-1, -1, -1, -1] });
+      QP.hint(state.mode === 'ai' ? '你执红先行。点「掷骰子」，掷出 6 点才能把飞机从停机坪送上跑道；掷出点数后点一下要移动的飞机。'
+        : '真人对战：红蓝双方轮流点「掷骰子」，谁先让四架飞机全部到达终点谁就获胜。');
+    }
+    state.turn = 1; state.dice = 0; state.phase = 'roll'; state.valid = [];
+    state.last = null; state.moves = 0; state.over = false; state.history = [];
+    beginTurn();
+  }
+
+  QP.modes(function (mode) {
+    state.mode = mode;
+    if (mode === 'end') { state.preset = 0; QP.endList(PRESETS, pickEnd, 0); newGame(0); }
+    else newGame(state.preset);
+  });
+
+  function pickEnd(i) { state.preset = i; newGame(i); }
+
+  QP.$('restart').addEventListener('click', function () { newGame(state.preset); });
+
+  QP.$('undo').addEventListener('click', function () {
+    if (state.over && !state.history.length) return;
+    var need = state.mode === 'pvp' ? 1 : 1;
+    var popped = 0, h = null;
+    while (state.history.length && popped < 20) {
+      h = state.history.pop(); popped++;
+      if (state.mode === 'pvp') break;
+      /* 人机模式：退回最近一次「轮到红方掷骰子」的时刻 */
+      if (h.turn === 1) break;
+    }
+    if (!h) return;
+    state.planes = clonePlanes(h.planes); state.turn = h.turn; state.moves = h.moves; state.dice = h.dice; state.last = h.last;
+    state.over = false; state.phase = 'roll'; state.valid = [];
+    updateMeta(); draw(); updateStatus();
+  });
+
+  QP.endList(PRESETS, pickEnd, 0);
+  setCanvas();
+  newGame(0);
+})();
+</script>
+</body>
+</html>

@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>棋谱 · 四种棋 · 人机对弈与真人对战</title>
-<meta name="description" content="象棋、五子棋、围棋、跳棋四种棋的人机对弈、真人对战与残局对战。">
+<title>棋谱 · 十二种棋 · 人机对弈与真人对战</title>
+<meta name="description" content="象棋、五子棋、围棋、跳棋、国际象棋、黑白棋、四子棋、斗兽棋、国际跳棋、成三棋、飞行棋、井字棋十二种棋的人机对弈、真人对战与残局对战。">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="home.css">
 </head>
@@ -19,6 +19,14 @@
       <a href="gomoku.html">五子棋</a>
       <a href="go.html">围棋</a>
       <a href="checkers.html">跳棋</a>
+      <a href="chess.html">国际象棋</a>
+      <a href="reversi.html">黑白棋</a>
+      <a href="connect4.html">四子棋</a>
+      <a href="jungle.html">斗兽棋</a>
+      <a href="draughts.html">国际跳棋</a>
+      <a href="morris.html">成三棋</a>
+      <a href="flying.html">飞行棋</a>
+      <a href="tictactoe.html">井字棋</a>
     </nav>
   </div>
 </header>
@@ -128,15 +136,194 @@
         </svg>
       </a>
 
+
+      <a class="cs-slide cs-chess" href="chess.html">
+        <div class="cs-inner">
+          <div class="cs-kicker">第五副 · 8 × 8 · 王车易位</div>
+          <h2>国际象棋</h2>
+          <p>王、后、车、象、马、兵六种棋子走法齐全，支持王车易位、吃过路兵与兵升变，AI 会往前算三步。</p>
+          <span class="cs-cta">立即对局 →</span>
+        </div>
+        <span class="cs-glyph">王</span>
+        <svg class="cs-art" viewBox="0 0 320 272" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="76" y="36" width="200" height="200" rx="14" fill="rgba(255,255,255,.55)"/>
+          <g fill="rgba(63,143,176,.16)">
+            <rect x="126" y="36" width="50" height="50"/><rect x="226" y="36" width="50" height="50"/>
+            <rect x="76" y="86" width="50" height="50"/><rect x="176" y="86" width="50" height="50"/>
+            <rect x="126" y="136" width="50" height="50"/><rect x="226" y="136" width="50" height="50"/>
+            <rect x="76" y="186" width="50" height="50"/><rect x="176" y="186" width="50" height="50"/>
+          </g>
+          <text x="150" y="172" text-anchor="middle" font-size="84" fill="rgba(36,48,63,.62)">♞</text>
+          <text x="226" y="128" text-anchor="middle" font-size="80" fill="rgba(36,48,63,.28)">♛</text>
+        </svg>
+      </a>
+
+      <a class="cs-slide cs-rv" href="reversi.html">
+        <div class="cs-inner">
+          <div class="cs-kicker">第六副 · 8 × 8 · 夹子翻转</div>
+          <h2>黑白棋</h2>
+          <p>横竖斜夹住对方棋子即可翻转，无子可下会自动跳过，终局盘面棋子多的一方获胜。</p>
+          <span class="cs-cta">立即对局 →</span>
+        </div>
+        <span class="cs-glyph">翻</span>
+        <svg class="cs-art" viewBox="0 0 320 272" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="72" y="30" width="216" height="212" rx="16" fill="rgba(47,127,110,.20)"/>
+          <g fill="#24303f">
+            <circle cx="132" cy="76" r="20"/><circle cx="188" cy="130" r="20"/><circle cx="132" cy="184" r="20"/><circle cx="244" cy="76" r="20"/>
+          </g>
+          <g fill="#ffffff" stroke="rgba(31,42,55,.25)" stroke-width="1.5">
+            <circle cx="188" cy="76" r="20"/><circle cx="132" cy="130" r="20"/><circle cx="188" cy="184" r="20"/><circle cx="244" cy="130" r="20"/>
+          </g>
+        </svg>
+      </a>
+
+      <a class="cs-slide cs-c4" href="connect4.html">
+        <div class="cs-inner">
+          <div class="cs-kicker">第七副 · 7 × 6 · 四子连珠</div>
+          <h2>四子棋</h2>
+          <p>七列六行，棋子顺列落下堆叠，横竖斜先连成四子即胜，AI 会提前堵死你的三连。</p>
+          <span class="cs-cta">立即对局 →</span>
+        </div>
+        <span class="cs-glyph">四</span>
+        <svg class="cs-art" viewBox="0 0 320 272" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="78" y="36" width="216" height="200" rx="16" fill="rgba(63,143,176,.24)"/>
+          <g fill="rgba(255,255,255,.78)">
+            <circle cx="114" cy="72" r="15"/><circle cx="160" cy="72" r="15"/><circle cx="206" cy="72" r="15"/><circle cx="252" cy="72" r="15"/>
+            <circle cx="114" cy="118" r="15"/><circle cx="160" cy="118" r="15"/><circle cx="206" cy="118" r="15"/><circle cx="252" cy="118" r="15"/>
+            <circle cx="114" cy="164" r="15"/><circle cx="160" cy="164" r="15"/><circle cx="206" cy="164" r="15"/><circle cx="252" cy="164" r="15"/>
+            <circle cx="114" cy="208" r="15"/><circle cx="160" cy="208" r="15"/><circle cx="206" cy="208" r="15"/><circle cx="252" cy="208" r="15"/>
+          </g>
+          <g fill="#e8b13a">
+            <circle cx="114" cy="164" r="14"/><circle cx="160" cy="164" r="14"/><circle cx="206" cy="164" r="14"/>
+          </g>
+          <g fill="#e2564f">
+            <circle cx="114" cy="208" r="14"/><circle cx="160" cy="208" r="14"/><circle cx="206" cy="208" r="14"/><circle cx="252" cy="208" r="14"/>
+          </g>
+        </svg>
+      </a>
+
+      <a class="cs-slide cs-jg" href="jungle.html">
+        <div class="cs-inner">
+          <div class="cs-kicker">第八副 · 7 × 9 · 兽穴陷阱</div>
+          <h2>斗兽棋</h2>
+          <p>象狮虎豹狼狗猫鼠依次相克，鼠可下河吃象，狮虎能跃过长江，先闯进对方兽穴即胜。</p>
+          <span class="cs-cta">立即对局 →</span>
+        </div>
+        <span class="cs-glyph">兽</span>
+        <svg class="cs-art" viewBox="0 0 320 272" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="86" y="26" width="168" height="220" rx="14" fill="rgba(255,255,255,.58)"/>
+          <rect x="110" y="104" width="120" height="64" fill="rgba(63,143,176,.22)"/>
+          <g font-size="22" font-weight="700" text-anchor="middle">
+            <circle cx="140" cy="62" r="21" fill="#e0eafa" stroke="#2f6fb8" stroke-width="1.6"/><text x="140" y="70" fill="#1f4f8f">狮</text>
+            <circle cx="212" cy="140" r="21" fill="#fde3df" stroke="#c9483f" stroke-width="1.6"/><text x="212" y="148" fill="#a5322b">虎</text>
+            <circle cx="148" cy="206" r="21" fill="#fde3df" stroke="#c9483f" stroke-width="1.6"/><text x="148" y="214" fill="#a5322b">鼠</text>
+            <circle cx="212" cy="72" r="21" fill="#e0eafa" stroke="#2f6fb8" stroke-width="1.6"/><text x="212" y="80" fill="#1f4f8f">象</text>
+          </g>
+        </svg>
+      </a>
+
+      <a class="cs-slide cs-dr" href="draughts.html">
+        <div class="cs-inner">
+          <div class="cs-kicker">第九副 · 8 × 8 · 有吃必吃</div>
+          <h2>国际跳棋</h2>
+          <p>深色格斜走，跳过敌子即可吃掉，有吃子必须吃，连跳升王一路冲到底线。</p>
+          <span class="cs-cta">立即对局 →</span>
+        </div>
+        <span class="cs-glyph">冠</span>
+        <svg class="cs-art" viewBox="0 0 320 272" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="86" y="50" width="172" height="172" rx="12" fill="rgba(255,255,255,.58)"/>
+          <g fill="rgba(155,110,66,.30)">
+            <rect x="129" y="50" width="43" height="43"/><rect x="215" y="50" width="43" height="43"/>
+            <rect x="86" y="93" width="43" height="43"/><rect x="172" y="93" width="43" height="43"/>
+            <rect x="129" y="136" width="43" height="43"/><rect x="215" y="136" width="43" height="43"/>
+            <rect x="86" y="179" width="43" height="43"/><rect x="172" y="179" width="43" height="43"/>
+          </g>
+          <circle cx="108" cy="200" r="17" fill="#24303f"/>
+          <circle cx="150" cy="158" r="17" fill="#24303f"/>
+          <circle cx="236" cy="72" r="17" fill="#fdfaf3" stroke="rgba(120,105,85,.55)" stroke-width="1.5"/>
+          <circle cx="194" cy="114" r="17" fill="#fdfaf3" stroke="rgba(120,105,85,.55)" stroke-width="1.5"/>
+          <circle cx="236" cy="158" r="17" fill="#fdfaf3" stroke="rgba(120,105,85,.55)" stroke-width="1.5"/>
+        </svg>
+      </a>
+
+      <a class="cs-slide cs-mo" href="morris.html">
+        <div class="cs-inner">
+          <div class="cs-kicker">第十副 · 24 个点位 · 三子成线</div>
+          <h2>成三棋</h2>
+          <p>又称九子棋：先布子再走子，三子连成一线即可提掉对方一子，把对方打到不足三子或困死即胜。</p>
+          <span class="cs-cta">立即对局 →</span>
+        </div>
+        <span class="cs-glyph">三</span>
+        <svg class="cs-art" viewBox="0 0 320 272" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <g stroke="rgba(120,92,55,.38)" stroke-width="3.5" stroke-linecap="round">
+            <rect x="94" y="34" width="156" height="156"/>
+            <rect x="120" y="60" width="104" height="104"/>
+            <rect x="146" y="86" width="52" height="52"/>
+            <path d="M172 34V86M172 138V190M94 112H146M198 112H250"/>
+          </g>
+          <g fill="#24303f">
+            <circle cx="172" cy="34" r="14"/><circle cx="146" cy="112" r="14"/><circle cx="172" cy="138" r="14"/><circle cx="250" cy="112" r="14"/>
+          </g>
+          <g fill="#fdfaf3" stroke="rgba(120,105,85,.5)" stroke-width="1.5">
+            <circle cx="172" cy="60" r="14"/><circle cx="120" cy="60" r="14"/><circle cx="224" cy="112" r="14"/>
+          </g>
+        </svg>
+      </a>
+
+      <a class="cs-slide cs-ff" href="flying.html">
+        <div class="cs-inner">
+          <div class="cs-kicker">第十一副 · 52 格跑道 · 掷骰起飞</div>
+          <h2>飞行棋</h2>
+          <p>掷出 6 点才能起飞，掷出 6 点还能再掷一次，撞到对方飞机送它回停机坪，四机全部到达终点即胜。</p>
+          <span class="cs-cta">立即对局 →</span>
+        </div>
+        <span class="cs-glyph">飞</span>
+        <svg class="cs-art" viewBox="0 0 320 272" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="160" cy="136" r="86" stroke="rgba(63,143,176,.26)" stroke-width="28"/>
+          <g fill="#ffffff" stroke="rgba(63,143,176,.30)" stroke-width="1.2">
+            <circle cx="160" cy="50" r="8"/><circle cx="193" cy="56" r="8"/><circle cx="221" cy="75" r="8"/><circle cx="240" cy="103" r="8"/>
+            <circle cx="246" cy="136" r="8"/><circle cx="240" cy="169" r="8"/><circle cx="221" cy="197" r="8"/><circle cx="193" cy="216" r="8"/>
+            <circle cx="160" cy="222" r="8"/><circle cx="127" cy="216" r="8"/><circle cx="99" cy="197" r="8"/><circle cx="80" cy="169" r="8"/>
+            <circle cx="74" cy="136" r="8"/><circle cx="80" cy="103" r="8"/><circle cx="99" cy="75" r="8"/><circle cx="127" cy="56" r="8"/>
+          </g>
+          <circle cx="160" cy="136" r="25" fill="rgba(255,214,102,.62)"/>
+          <text x="160" y="142" text-anchor="middle" font-size="16" font-weight="700" fill="rgba(150,105,20,.9)">终点</text>
+          <circle cx="80" cy="103" r="10" fill="#e2564f"/>
+          <circle cx="74" cy="136" r="10" fill="#e2564f"/>
+          <circle cx="246" cy="136" r="10" fill="#3f7fd0"/>
+          <circle cx="240" cy="169" r="10" fill="#3f7fd0"/>
+        </svg>
+      </a>
+
+      <a class="cs-slide cs-ttt" href="tictactoe.html">
+        <div class="cs-inner">
+          <div class="cs-kicker">第十二副 · 3 × 3 · 三子连线</div>
+          <h2>井字棋</h2>
+          <p>三乘三方格，红叉先手蓝圈后手，横竖斜连成三子即胜，人机模式下的 AI 不会犯错。</p>
+          <span class="cs-cta">立即对局 →</span>
+        </div>
+        <span class="cs-glyph">井</span>
+        <svg class="cs-art" viewBox="0 0 320 272" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <g stroke="rgba(120,92,55,.42)" stroke-width="5" stroke-linecap="round">
+            <path d="M160 34V190M212 34V190M108 86H264M108 138H264"/>
+          </g>
+          <g stroke="#d24a41" stroke-width="8" stroke-linecap="round">
+            <path d="M121 47L147 73M147 47L121 73"/>
+            <path d="M173 151L199 177M199 151L173 177"/>
+            <path d="M225 99L251 125M251 99L225 125"/>
+          </g>
+          <g stroke="#3f8fb0" stroke-width="8">
+            <circle cx="186" cy="60" r="13"/>
+            <circle cx="134" cy="112" r="13"/>
+            <circle cx="238" cy="164" r="13"/>
+          </g>
+        </svg>
+      </a>
+
     </div>
     <button class="cs-arrow prev" id="csPrev" type="button" aria-label="上一张">‹</button>
     <button class="cs-arrow next" id="csNext" type="button" aria-label="下一张">›</button>
-    <div class="cs-dots" id="csDots">
-      <button class="cs-dot on" type="button" aria-label="第 1 张"></button>
-      <button class="cs-dot" type="button" aria-label="第 2 张"></button>
-      <button class="cs-dot" type="button" aria-label="第 3 张"></button>
-      <button class="cs-dot" type="button" aria-label="第 4 张"></button>
-    </div>
+    <div class="cs-dots" id="csDots"></div>
   </section>
 
   <div class="hub-grid">
@@ -285,6 +472,202 @@
       </div>
     </a>
 
+
+    <!-- 国际象棋 -->
+    <a class="game-card" href="chess.html">
+      <div class="gc-body">
+        <div class="gc-num">第五副 · 8 × 8</div>
+        <h3>国际象棋<span class="gc-glyph">王</span></h3>
+        <p>王、后、车、象、马、兵六种棋子走法齐全，含王车易位、吃过路兵、兵升变与将杀判定。</p>
+        <div class="tags"><span class="tag">人机对弈</span><span class="tag">真人对战</span><span class="tag">残局对战</span></div>
+      </div>
+      <div class="gc-board">
+        <svg viewBox="0 0 420 168" xmlns="http://www.w3.org/2000/svg">
+          <rect width="420" height="168" fill="#eef3fb"/>
+          <g fill="rgba(63,143,176,.16)">
+            <rect x="60" y="0" width="60" height="42"/><rect x="180" y="0" width="60" height="42"/><rect x="300" y="0" width="60" height="42"/>
+            <rect x="0" y="42" width="60" height="42"/><rect x="120" y="42" width="60" height="42"/><rect x="240" y="42" width="60" height="42"/><rect x="360" y="42" width="60" height="42"/>
+            <rect x="60" y="84" width="60" height="42"/><rect x="180" y="84" width="60" height="42"/><rect x="300" y="84" width="60" height="42"/>
+            <rect x="0" y="126" width="60" height="42"/><rect x="120" y="126" width="60" height="42"/><rect x="240" y="126" width="60" height="42"/><rect x="360" y="126" width="60" height="42"/>
+          </g>
+          <text x="152" y="156" text-anchor="middle" font-size="56" fill="rgba(36,48,63,.62)">♞</text>
+          <text x="272" y="114" text-anchor="middle" font-size="52" fill="rgba(36,48,63,.32)">♛</text>
+          <text x="372" y="142" text-anchor="middle" font-size="42" fill="rgba(36,48,63,.22)">♜</text>
+        </svg>
+        <span class="gc-cta">进入棋局 →</span>
+      </div>
+    </a>
+
+    <!-- 黑白棋 -->
+    <a class="game-card" href="reversi.html">
+      <div class="gc-body">
+        <div class="gc-num">第六副 · 8 × 8</div>
+        <h3>黑白棋<span class="gc-glyph">翻</span></h3>
+        <p>横竖斜夹住对方棋子即可翻转，无子可下自动跳过，终局盘面棋子多的一方获胜。</p>
+        <div class="tags"><span class="tag">人机对弈</span><span class="tag">真人对战</span><span class="tag">残局对战</span></div>
+      </div>
+      <div class="gc-board">
+        <svg viewBox="0 0 420 168" xmlns="http://www.w3.org/2000/svg">
+          <rect width="420" height="168" fill="#eef6f2"/>
+          <rect x="130" y="6" width="160" height="156" rx="12" fill="rgba(47,127,110,.24)"/>
+          <g fill="#24303f"><circle cx="162" cy="44" r="14"/><circle cx="222" cy="44" r="14"/><circle cx="192" cy="80" r="14"/><circle cx="162" cy="116" r="14"/><circle cx="252" cy="116" r="14"/></g>
+          <g fill="#ffffff" stroke="rgba(31,42,55,.25)" stroke-width="1.2"><circle cx="192" cy="44" r="14"/><circle cx="252" cy="44" r="14"/><circle cx="162" cy="80" r="14"/><circle cx="222" cy="80" r="14"/><circle cx="192" cy="116" r="14"/><circle cx="252" cy="80" r="14"/></g>
+        </svg>
+        <span class="gc-cta">进入棋局 →</span>
+      </div>
+    </a>
+
+    <!-- 四子棋 -->
+    <a class="game-card" href="connect4.html">
+      <div class="gc-body">
+        <div class="gc-num">第七副 · 7 × 6</div>
+        <h3>四子棋<span class="gc-glyph">四</span></h3>
+        <p>七列六行，棋子顺列落下堆叠，横竖斜先连成四子即胜，AI 会提前堵死三连与双威胁。</p>
+        <div class="tags"><span class="tag">人机对弈</span><span class="tag">真人对战</span><span class="tag">残局对战</span></div>
+      </div>
+      <div class="gc-board">
+        <svg viewBox="0 0 420 168" xmlns="http://www.w3.org/2000/svg">
+          <rect width="420" height="168" fill="#eaf4f8"/>
+          <rect x="90" y="0" width="240" height="168" fill="#3f8fb0"/>
+          <g fill="#f5efe2">
+            <circle cx="114" cy="42" r="14"/><circle cx="162" cy="42" r="14"/><circle cx="210" cy="42" r="14"/><circle cx="258" cy="42" r="14"/><circle cx="306" cy="42" r="14"/>
+            <circle cx="114" cy="84" r="14"/><circle cx="162" cy="84" r="14"/><circle cx="210" cy="84" r="14"/><circle cx="258" cy="84" r="14"/><circle cx="306" cy="84" r="14"/>
+            <circle cx="114" cy="126" r="14"/><circle cx="162" cy="126" r="14"/><circle cx="210" cy="126" r="14"/><circle cx="258" cy="126" r="14"/><circle cx="306" cy="126" r="14"/>
+          </g>
+          <g fill="#e8b13a"><circle cx="114" cy="84" r="14"/><circle cx="162" cy="84" r="14"/><circle cx="210" cy="84" r="14"/></g>
+          <g fill="#e2564f"><circle cx="114" cy="126" r="14"/><circle cx="162" cy="126" r="14"/><circle cx="210" cy="126" r="14"/><circle cx="258" cy="126" r="14"/></g>
+        </svg>
+        <span class="gc-cta">进入棋局 →</span>
+      </div>
+    </a>
+
+    <!-- 斗兽棋 -->
+    <a class="game-card" href="jungle.html">
+      <div class="gc-body">
+        <div class="gc-num">第八副 · 7 × 9</div>
+        <h3>斗兽棋<span class="gc-glyph">兽</span></h3>
+        <p>象狮虎豹狼狗猫鼠依次相克，鼠可下河吃象，狮虎能跃过长江，先闯进对方兽穴即胜。</p>
+        <div class="tags"><span class="tag">人机对弈</span><span class="tag">真人对战</span><span class="tag">残局对战</span></div>
+      </div>
+      <div class="gc-board">
+        <svg viewBox="0 0 420 168" xmlns="http://www.w3.org/2000/svg">
+          <rect width="420" height="168" fill="#f8f4e8"/>
+          <rect x="126" y="58" width="154" height="52" fill="rgba(63,143,176,.22)"/>
+          <g font-size="22" font-weight="700" text-anchor="middle">
+            <circle cx="122" cy="38" r="19" fill="#e0eafa" stroke="#2f6fb8" stroke-width="1.4"/><text x="122" y="46" fill="#1f4f8f">狮</text>
+            <circle cx="206" cy="124" r="19" fill="#fde3df" stroke="#c9483f" stroke-width="1.4"/><text x="206" y="132" fill="#a5322b">虎</text>
+            <circle cx="290" cy="42" r="19" fill="#e0eafa" stroke="#2f6fb8" stroke-width="1.4"/><text x="290" y="50" fill="#1f4f8f">象</text>
+            <circle cx="156" cy="128" r="19" fill="#fde3df" stroke="#c9483f" stroke-width="1.4"/><text x="156" y="136" fill="#a5322b">鼠</text>
+            <circle cx="258" cy="88" r="19" fill="#e0eafa" stroke="#2f6fb8" stroke-width="1.4"/><text x="258" y="96" fill="#1f4f8f">狼</text>
+          </g>
+        </svg>
+        <span class="gc-cta">进入棋局 →</span>
+      </div>
+    </a>
+
+    <!-- 国际跳棋 -->
+    <a class="game-card" href="draughts.html">
+      <div class="gc-body">
+        <div class="gc-num">第九副 · 8 × 8</div>
+        <h3>国际跳棋<span class="gc-glyph">冠</span></h3>
+        <p>深色格斜走，跳过敌子即可吃掉，有吃子必须吃，还能连跳升王，兵到底线即封冠。</p>
+        <div class="tags"><span class="tag">人机对弈</span><span class="tag">真人对战</span><span class="tag">残局对战</span></div>
+      </div>
+      <div class="gc-board">
+        <svg viewBox="0 0 420 168" xmlns="http://www.w3.org/2000/svg">
+          <rect width="420" height="168" fill="#f6efe1"/>
+          <rect x="126" y="8" width="168" height="152" fill="rgba(255,255,255,.6)"/>
+          <g fill="rgba(155,110,66,.30)">
+            <rect x="126" y="8" width="42" height="38"/><rect x="210" y="8" width="42" height="38"/>
+            <rect x="168" y="46" width="42" height="38"/><rect x="252" y="46" width="42" height="38"/>
+            <rect x="126" y="84" width="42" height="38"/><rect x="210" y="84" width="42" height="38"/>
+            <rect x="168" y="122" width="42" height="38"/><rect x="252" y="122" width="42" height="38"/>
+          </g>
+          <g fill="#24303f"><circle cx="147" cy="141" r="15"/><circle cx="189" cy="103" r="15"/></g>
+          <g fill="#fdfaf3" stroke="rgba(120,105,85,.55)" stroke-width="1.4"><circle cx="231" cy="65" r="15"/><circle cx="273" cy="27" r="15"/><circle cx="273" cy="103" r="15"/></g>
+        </svg>
+        <span class="gc-cta">进入棋局 →</span>
+      </div>
+    </a>
+
+    <!-- 成三棋 -->
+    <a class="game-card" href="morris.html">
+      <div class="gc-body">
+        <div class="gc-num">第十副 · 24 个点位</div>
+        <h3>成三棋<span class="gc-glyph">三</span></h3>
+        <p>又称九子棋：先布子再走子，三子连成一线即可提掉对方一子，把对方打到不足三子即胜。</p>
+        <div class="tags"><span class="tag">人机对弈</span><span class="tag">真人对战</span><span class="tag">残局对战</span></div>
+      </div>
+      <div class="gc-board">
+        <svg viewBox="0 0 420 168" xmlns="http://www.w3.org/2000/svg">
+          <rect width="420" height="168" fill="#faf4e8"/>
+          <g stroke="rgba(120,92,55,.4)" stroke-width="3" fill="none" stroke-linecap="round">
+            <rect x="154" y="18" width="112" height="112"/>
+            <rect x="173" y="37" width="74" height="74"/>
+            <rect x="191" y="55" width="38" height="38"/>
+            <path d="M210 18V55M210 93V130M154 74H191M229 74H266"/>
+          </g>
+          <g fill="#24303f"><circle cx="210" cy="18" r="10"/><circle cx="191" cy="74" r="10"/><circle cx="210" cy="93" r="10"/></g>
+          <g fill="#fdfaf3" stroke="rgba(120,105,85,.5)" stroke-width="1.4"><circle cx="210" cy="37" r="10"/><circle cx="229" cy="74" r="10"/><circle cx="173" cy="37" r="10"/></g>
+        </svg>
+        <span class="gc-cta">进入棋局 →</span>
+      </div>
+    </a>
+
+    <!-- 飞行棋 -->
+    <a class="game-card" href="flying.html">
+      <div class="gc-body">
+        <div class="gc-num">第十一副 · 52 格跑道</div>
+        <h3>飞行棋<span class="gc-glyph">飞</span></h3>
+        <p>掷出 6 点才能起飞，掷出 6 点再掷一次，撞到对方飞机送它回停机坪，四机全部到达终点即胜。</p>
+        <div class="tags"><span class="tag">人机对弈</span><span class="tag">真人对战</span><span class="tag">残局对战</span></div>
+      </div>
+      <div class="gc-board">
+        <svg viewBox="0 0 420 168" xmlns="http://www.w3.org/2000/svg">
+          <rect width="420" height="168" fill="#f1f6fb"/>
+          <circle cx="210" cy="84" r="58" stroke="rgba(63,143,176,.25)" stroke-width="18" fill="none"/>
+          <g fill="#ffffff" stroke="rgba(63,143,176,.35)" stroke-width="1">
+            <circle cx="210" cy="26" r="6"/><circle cx="242" cy="35" r="6"/><circle cx="265" cy="58" r="6"/><circle cx="275" cy="84" r="6"/>
+            <circle cx="265" cy="110" r="6"/><circle cx="242" cy="133" r="6"/><circle cx="210" cy="142" r="6"/><circle cx="178" cy="133" r="6"/>
+            <circle cx="155" cy="110" r="6"/><circle cx="145" cy="84" r="6"/><circle cx="155" cy="58" r="6"/><circle cx="178" cy="35" r="6"/>
+          </g>
+          <circle cx="210" cy="84" r="17" fill="rgba(255,214,102,.65)"/>
+          <circle cx="155" cy="58" r="8" fill="#e2564f"/><circle cx="145" cy="84" r="8" fill="#e2564f"/>
+          <circle cx="265" cy="110" r="8" fill="#3f7fd0"/><circle cx="265" cy="58" r="8" fill="#3f7fd0"/>
+        </svg>
+        <span class="gc-cta">进入棋局 →</span>
+      </div>
+    </a>
+
+    <!-- 井字棋 -->
+    <a class="game-card" href="tictactoe.html">
+      <div class="gc-body">
+        <div class="gc-num">第十二副 · 3 × 3</div>
+        <h3>井字棋<span class="gc-glyph">井</span></h3>
+        <p>三乘三方格，红叉先手蓝圈后手，横竖斜连成三子即胜，人机模式下的 AI 会算到最深处。</p>
+        <div class="tags"><span class="tag">人机对弈</span><span class="tag">真人对战</span><span class="tag">残局对战</span></div>
+      </div>
+      <div class="gc-board">
+        <svg viewBox="0 0 420 168" xmlns="http://www.w3.org/2000/svg">
+          <rect width="420" height="168" fill="#fbf6ea"/>
+          <g stroke="rgba(120,92,55,.45)" stroke-width="4" stroke-linecap="round">
+            <path d="M190 14V154M230 14V154M150 54H270M150 114H270"/>
+          </g>
+          <g stroke="#d24a41" stroke-width="6" stroke-linecap="round">
+            <path d="M161 25L179 43M179 25L161 43"/>
+            <path d="M201 75L219 93M219 75L201 93"/>
+            <path d="M241 125L259 143M259 125L241 143"/>
+          </g>
+          <g stroke="#3f8fb0" stroke-width="6" fill="none">
+            <circle cx="210" cy="34" r="10"/>
+            <circle cx="170" cy="84" r="10"/>
+            <circle cx="250" cy="84" r="10"/>
+          </g>
+        </svg>
+        <span class="gc-cta">进入棋局 →</span>
+      </div>
+    </a>
+
   </div>
 
   <footer class="site-foot">
@@ -300,6 +683,17 @@
   /* ---------- 轮播 ---------- */
   var track = document.getElementById('csTrack');
   var slides = track ? track.querySelectorAll('.cs-slide') : [];
+  var dotsBox = document.getElementById('csDots');
+  if (dotsBox) {
+    dotsBox.innerHTML = '';
+    for (var d = 0; d < slides.length; d++) {
+      var db = document.createElement('button');
+      db.type = 'button';
+      db.className = 'cs-dot' + (d === 0 ? ' on' : '');
+      db.setAttribute('aria-label', '第 ' + (d + 1) + ' 张');
+      dotsBox.appendChild(db);
+    }
+  }
   var dots = document.querySelectorAll('#csDots .cs-dot');
   var idx = 0, timer = null, DURATION = 5200;
 

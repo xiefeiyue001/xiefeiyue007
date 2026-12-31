@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>国际象棋 · 棋谱</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="index.html"><span class="brand-mark">棋</span>棋谱</a>
+    <nav class="nav">
+      <a href="index.html">首页</a>
+      <a href="xiangqi.html">象棋</a>
+      <a href="gomoku.html">五子棋</a>
+      <a href="go.html">围棋</a>
+      <a href="checkers.html">跳棋</a>
+      <a href="chess.html" class="cur">国际象棋</a>
+      <a href="reversi.html">黑白棋</a>
+      <a href="connect4.html">四子棋</a>
+      <a href="jungle.html">斗兽棋</a>
+      <a href="draughts.html">国际跳棋</a>
+      <a href="morris.html">成三棋</a>
+      <a href="flying.html">飞行棋</a>
+      <a href="tictactoe.html">井字棋</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="page-head">
+    <h1>国际象棋</h1>
+    <p>八乘八棋盘，白先黑后。走子、吃子、王车易位、吃过路兵、兵底线升变与将军将杀全部按规则实现。</p>
+  </div>
+
+  <div class="layout">
+    <div class="card board-holder">
+      <canvas id="board"></canvas>
+    </div>
+
+    <aside class="card">
+      <div class="panel-block">
+        <div class="panel-title">对局方式</div>
+        <div class="modes three">
+          <button class="mode-btn active" data-mode="ai">人机对弈</button>
+          <button class="mode-btn" data-mode="pvp">真人对战</button>
+          <button class="mode-btn" data-mode="end">残局对战</button>
+        </div>
+        <div id="endPick" style="display:none;margin-top:10px;">
+          <div class="panel-title" style="margin-bottom:8px;">选择残局</div>
+          <div class="modes three" id="endList"></div>
+        </div>
+      </div>
+
+      <div class="panel-block">
+        <div class="status-box"><span class="dot red" id="turnDot"></span><span id="status">白方走棋</span></div>
+        <div class="btn-row" style="margin-top:12px;">
+          <button class="btn btn-primary" id="restart">重新开始</button>
+          <button class="btn btn-ghost" id="undo">悔一步</button>
+        </div>
+      </div>
+
+      <div class="panel-block">
+        <div class="meta-row"><span>回合</span><b id="moves">0</b></div>
+        <div class="meta-row"><span>上一步</span><b id="lastMove">—</b></div>
+        <div class="meta-row"><span>被吃棋子</span><b id="caps">0</b></div>
+      </div>
+
+      <div class="panel-block">
+        <div class="hint" id="hint">你执白（下方），AI 执黑。点自己的棋子选中，再点绿色落点。兵到底线自动升变为后。</div>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<script src="qp-ui.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  var cv = QP.$('board'), ctx = cv.getContext('2d');
+  var S = 64, M = 16, W = 8 * S + 2 * M;
+  cv._w = W;
+  var H = W;
+
+  function setCanvas() {
+    var dpr = window.devicePixelRatio || 1;
+    cv.width = W * dpr; cv.height = H * dpr;
+    cv.style.width = W + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  var START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR';
+
+  var PRESETS = [
+    { name: '一步杀', fen: '7k/8/5KQ1/8/8/8/8/8', hint: '白方先走。王在后侧护住要害，一步就能将杀黑王。' },
+    { name: '底线杀', fen: '6k1/5ppp/8/8/8/8/8/4R1K1', hint: '白方先走。黑王被自己的三枚兵堵住了退路。' },
+    { name: '兵升变', fen: '8/k7/3P4/4K3/8/8/8/8', hint: '白方先走。小兵冲到底线升变为后，配合白王取胜。' }
+  ];
+
+  var KN = [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]];
+  var DIAG = [[-1,-1],[-1,1],[1,-1],[1,1]];
+  var ORTH = [[-1,0],[1,0],[0,-1],[0,1]];
+  var ALL = DIAG.concat(ORTH);
+  var GLYPH = { K: '♚', Q: '♛', R: '♜', B: '♝', N: '♞', P: '♟' };
+  var VAL = { P: 100, N: 320, B: 330, R: 500, Q: 900, K: 0 };
+
+  function inside(r, c) { return r >= 0 && r < 8 && c >= 0 && c < 8; }
+  function isW(p) { return !!p && p >= 'A' && p <= 'Z'; }
+  function colorOf(p) { return !p ? -1 : (isW(p) ? 0 : 1); }
+  function typeOf(p) { return p ? p.toUpperCase() : ''; }
+  function sqName(i) { return 'abcdefgh'[i & 7] + (8 - (i >> 3)); }
+
+  function parseFen(fen) {
+    var rows = fen.split('/'), b = new Array(64).fill('');
+    for (var r = 0; r < 8; r++) {
+      var c = 0, s = rows[r] || '';
+      for (var i = 0; i < s.length; i++) {
+        var ch = s[i];
+        if (ch >= '1' && ch <= '9') c += +ch;
+        else if (c < 8) { b[r * 8 + c] = ch; c++; }
+      }
+    }
+    return b;
+  }
+
+  function newState(fen) {
+    var b = parseFen(fen || START);
+    var hasK = b[60] === 'K', hask = b[4] === 'k';
+    return {
+      b: b, turn: 0,
+      cast: {
+        K: hasK && b[63] === 'R', Q: hasK && b[56] === 'R',
+        k: hask && b[7] === 'r', q: hask && b[0] === 'r'
+      },
+      ep: -1, half: 0, ply: 0
+    };
+  }
+
+  function addPawn(ms, from, to, r, col) {
+    var m = { from: from, to: to };
+    if (col === 0 && r === 0) m.promo = 'Q';
+    if (col === 1 && r === 7) m.promo = 'q';
+    ms.push(m);
+  }
+
+  function genPseudo(st, color) {
+    var b = st.b, ms = [];
+    for (var i = 0; i < 64; i++) {
+      var p = b[i];
+      if (!p || colorOf(p) !== color) continue;
+      var r = i >> 3, c = i & 7, t = typeOf(p), k, d, rr, cc, j, q;
+      if (t === 'P') {
+        var dir = color === 0 ? -1 : 1, r1 = r + dir;
+        if (inside(r1, c) && !b[r1 * 8 + c]) {
+          addPawn(ms, i, r1 * 8 + c, r1, color);
+          var home = color === 0 ? 6 : 1, r2 = r + 2 * dir;
+          if (r === home && !b[r2 * 8 + c]) ms.push({ from: i, to: r2 * 8 + c });
+        }
+        for (d = -1; d <= 1; d += 2) {
+          cc = c + d;
+          if (!inside(r1, cc)) continue;
+          j = r1 * 8 + cc; q = b[j];
+          if (q && colorOf(q) !== color) addPawn(ms, i, j, r1, color);
+          else if (!q && j === st.ep) ms.push({ from: i, to: j, ep: true });
+        }
+      } else if (t === 'N') {
+        for (k = 0; k < 8; k++) {
+          rr = r + KN[k][0]; cc = c + KN[k][1];
+          if (!inside(rr, cc)) continue;
+          j = rr * 8 + cc;
+          if (!b[j] || colorOf(b[j]) !== color) ms.push({ from: i, to: j });
+        }
+      } else if (t === 'B' || t === 'R' || t === 'Q') {
+        var dirs = t === 'B' ? DIAG : (t === 'R' ? ORTH : ALL);
+        for (k = 0; k < dirs.length; k++) {
+          rr = r + dirs[k][0]; cc = c + dirs[k][1];
+          while (inside(rr, cc)) {
+            j = rr * 8 + cc; q = b[j];
+            if (!q) ms.push({ from: i, to: j });
+            else { if (colorOf(q) !== color) ms.push({ from: i, to: j }); break; }
+            rr += dirs[k][0]; cc += dirs[k][1];
+          }
+        }
+      } else if (t === 'K') {
+        for (k = 0; k < 8; k++) {
+          rr = r + ALL[k][0]; cc = c + ALL[k][1];
+          if (!inside(rr, cc)) continue;
+          j = rr * 8 + cc;
+          if (!b[j] || colorOf(b[j]) !== color) ms.push({ from: i, to: j });
+        }
+        if (color === 0 && !inCheck(b, 0)) {
+          if (st.cast.K && b[60] === 'K' && b[63] === 'R' && !b[61] && !b[62] && !attacked(b, 61, 1) && !attacked(b, 62, 1)) ms.push({ from: 60, to: 62, castle: 'K' });
+          if (st.cast.Q && b[60] === 'K' && b[56] === 'R' && !b[59] && !b[58] && !b[57] && !attacked(b, 59, 1) && !attacked(b, 58, 1)) ms.push({ from: 60, to: 58, castle: 'Q' });
+        }
+        if (color === 1 && !inCheck(b, 1)) {
+          if (st.cast.k && b[4] === 'k' && b[7] === 'r' && !b[5] && !b[6] && !attacked(b, 5, 0) && !attacked(b, 6, 0)) ms.push({ from: 4, to: 6, castle: 'K' });
+          if (st.cast.q && b[4] === 'k' && b[0] === 'r' && !b[3] && !b[2] && !b[1] && !attacked(b, 3, 0) && !attacked(b, 2, 0)) ms.push({ from: 4, to: 2, castle: 'Q' });
+        }
+      }
+    }
+    return ms;
+  }
+
+  function attacked(b, idx, by) {
+    var r = idx >> 3, c = idx & 7, k, d, rr, cc, p;
+    var pdir = by === 0 ? 1 : -1;
+    for (d = -1; d <= 1; d += 2) {
+      rr = r + pdir; cc = c + d;
+      if (inside(rr, cc)) { p = b[rr * 8 + cc]; if (p && colorOf(p) === by && typeOf(p) === 'P') return true; }
+    }
+    for (k = 0; k < 8; k++) {
+      rr = r + KN[k][0]; cc = c + KN[k][1];
+      if (inside(rr, cc)) { p = b[rr * 8 + cc]; if (p && colorOf(p) === by && typeOf(p) === 'N') return true; }
+    }
+    for (k = 0; k < 8; k++) {
+      rr = r + ALL[k][0]; cc = c + ALL[k][1];
+      if (inside(rr, cc)) { p = b[rr * 8 + cc]; if (p && colorOf(p) === by && typeOf(p) === 'K') return true; }
+    }
+    function ray(dirs, types) {
+      for (var i = 0; i < dirs.length; i++) {
+        var x = r + dirs[i][0], y = c + dirs[i][1];
+        while (inside(x, y)) {
+          var q = b[x * 8 + y];
+          if (q) { if (colorOf(q) === by && types.indexOf(typeOf(q)) >= 0) return true; break; }
+          x += dirs[i][0]; y += dirs[i][1];
+        }
+      }
+      return false;
+    }
+    return ray(DIAG, 'BQ') || ray(ORTH, 'RQ');
+  }
+
+  function inCheck(b, color) {
+    var k = color === 0 ? 'K' : 'k';
+    for (var i = 0; i < 64; i++) if (b[i] === k) return attacked(b, i, 1 - color);
+    return false;
+  }
+
+  function applyMove(st, m) {
+    var b = st.b.slice();
+    var p = b[m.from], color = colorOf(p), t = typeOf(p);
+    var cap = !!b[m.to] || !!m.ep;
+    b[m.from] = '';
+    if (m.ep) {
+      var cr = (m.to >> 3) + (color === 0 ? 1 : -1);
+      b[cr * 8 + (m.to & 7)] = '';
+    }
+    b[m.to] = m.promo ? m.promo : p;
+    if (m.castle) {
+      if (color === 0) { if (m.castle === 'K') { b[63] = ''; b[61] = 'R'; } else { b[56] = ''; b[59] = 'R'; } }
+      else { if (m.castle === 'K') { b[7] = ''; b[5] = 'r'; } else { b[0] = ''; b[3] = 'r'; } }
+    }
+    var cast = { K: st.cast.K, Q: st.cast.Q, k: st.cast.k, q: st.cast.q };
+    if (t === 'K') { if (color === 0) { cast.K = cast.Q = false; } else { cast.k = cast.q = false; } }
+    if (m.from === 63 || m.to === 63) cast.K = false;
+    if (m.from === 56 || m.to === 56) cast.Q = false;
+    if (m.from === 7 || m.to === 7) cast.k = false;
+    if (m.from === 0 || m.to === 0) cast.q = false;
+    var ep = -1;
+    if (t === 'P' && Math.abs(m.to - m.from) === 16) ep = (m.from + m.to) / 2;
+    return {
+      b: b, turn: 1 - st.turn, cast: cast, ep: ep,
+      half: (t === 'P' || cap) ? 0 : st.half + 1, ply: st.ply + 1
+    };
+  }
+
+  function legalMoves(st) {
+    var ms = genPseudo(st, st.turn), out = [];
+    for (var i = 0; i < ms.length; i++) {
+      var ns = applyMove(st, ms[i]);
+      if (!inCheck(ns.b, st.turn)) out.push(ms[i]);
+    }
+    return out;
+  }
+
+  function evaluate(b) {
+    var score = 0;
+    for (var i = 0; i < 64; i++) {
+      var p = b[i];
+      if (!p) continue;
+      var t = typeOf(p), col = colorOf(p), r = i >> 3, c = i & 7, v = VAL[t];
+      if (t === 'P') v += (col === 0 ? (6 - r) : (r - 1)) * 8;
+      if (t === 'N' || t === 'B') v += Math.round((3.5 - Math.abs(r - 3.5)) * 4 + (3.5 - Math.abs(c - 3.5)) * 4);
+      if (t === 'K') v += (col === 0 ? r : 7 - r) * 2;
+      score += col === 0 ? v : -v;
+    }
+    return score;
+  }
+
+  function order(ms, b) {
+    ms.sort(function (x, y) {
+      var vx = (b[x.to] ? 10 : 0) + (x.promo ? 8 : 0) + (x.castle ? 2 : 0);
+      var vy = (b[y.to] ? 10 : 0) + (y.promo ? 8 : 0) + (y.castle ? 2 : 0);
+      return vy - vx;
+    });
+  }
+
+  function negamax(st, depth, alpha, beta) {
+    var ms = legalMoves(st);
+    if (!ms.length) return inCheck(st.b, st.turn) ? -90000 - depth * 100 : 0;
+    if (depth === 0) return (st.turn === 0 ? 1 : -1) * evaluate(st.b);
+    order(ms, st.b);
+    var best = -Infinity;
+    for (var i = 0; i < ms.length; i++) {
+      var ns = applyMove(st, ms[i]);
+      var sc = -negamax(ns, depth - 1, -beta, -alpha);
+      if (sc > best) best = sc;
+      if (best > alpha) alpha = best;
+      if (alpha >= beta) break;
+    }
+    return best;
+  }
+
+  function chooseAI(st) {
+    var ms = legalMoves(st);
+    if (!ms.length) return null;
+    order(ms, st.b);
+    var best = ms[0], bestSc = -Infinity, alpha = -Infinity;
+    for (var i = 0; i < ms.length; i++) {
+      var ns = applyMove(st, ms[i]);
+      var sc = -negamax(ns, 2, -Infinity, -alpha);
+      sc += Math.random() * 0.4;
+      if (sc > bestSc) { bestSc = sc; best = ms[i]; if (sc > alpha) alpha = sc; }
+    }
+    return best;
+  }
+
+  /* ---------- 界面与对局状态 ---------- */
+  var state = { st: null, mode: 'ai', preset: 0, sel: -1, targets: {}, last: null, over: false, thinking: false, history: [], count: 0 };
+
+  function snap() { return { st: state.st, last: state.last, count: state.count, caps: state.caps }; }
+
+  function updateMeta() {
+    QP.meta('moves', Math.ceil(state.count / 2));
+    QP.meta('lastMove', state.last ? (sqName(state.last[0]) + ' → ' + sqName(state.last[1])) : '—');
+    QP.meta('caps', state.caps || 0);
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = '#f6eedc';
+    ctx.fillRect(0, 0, W, H);
+    var b = state.st ? state.st.b : [];
+    for (var r = 0; r < 8; r++) for (var c = 0; c < 8; c++) {
+      ctx.fillStyle = (r + c) % 2 === 0 ? '#f3e6cc' : '#c9a878';
+      ctx.fillRect(M + c * S, M + r * S, S, S);
+    }
+    if (state.last) {
+      ctx.fillStyle = 'rgba(255, 205, 90, .45)';
+      [state.last[0], state.last[1]].forEach(function (i) {
+        ctx.fillRect(M + (i & 7) * S, M + (i >> 3) * S, S, S);
+      });
+    }
+    if (state.sel >= 0) {
+      ctx.fillStyle = 'rgba(63, 143, 176, .40)';
+      ctx.fillRect(M + (state.sel & 7) * S, M + (state.sel >> 3) * S, S, S);
+    }
+    for (var k in state.targets) {
+      var ti = +k, x = M + (ti & 7) * S + S / 2, y = M + (ti >> 3) * S + S / 2;
+      if (b[ti]) {
+        ctx.beginPath(); ctx.arc(x, y, S * 0.44, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(47,127,110,.75)'; ctx.lineWidth = 4; ctx.stroke();
+      } else {
+        ctx.beginPath(); ctx.arc(x, y, 8, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(47,127,110,.55)'; ctx.fill();
+      }
+    }
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (var i = 0; i < 64; i++) {
+      var p = b[i];
+      if (!p) continue;
+      var cx = M + (i & 7) * S + S / 2, cy = M + (i >> 3) * S + S / 2 + 2;
+      ctx.font = 'bold ' + Math.round(S * 0.74) + 'px "Segoe UI Symbol","DejaVu Sans",serif';
+      var g = GLYPH[typeOf(p)];
+      if (colorOf(p) === 0) {
+        ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(40,40,40,.85)'; ctx.strokeText(g, cx, cy);
+        ctx.fillStyle = '#ffffff'; ctx.fillText(g, cx, cy);
+      } else {
+        ctx.fillStyle = '#1f2a37'; ctx.fillText(g, cx, cy);
+      }
+    }
+    ctx.strokeStyle = 'rgba(138,106,69,.55)'; ctx.lineWidth = 2;
+    ctx.strokeRect(M, M, 8 * S, 8 * S);
+    ctx.font = '11px sans-serif'; ctx.fillStyle = '#9a8a70';
+    for (var f = 0; f < 8; f++) {
+      ctx.fillText('abcdefgh'[f], M + f * S + S / 2, M + 8 * S + 9);
+      ctx.fillText(String(8 - f), M / 2, M + f * S + S / 2);
+    }
+  }
+
+  function afterMove() {
+    var st = state.st, ms = legalMoves(st);
+    if (!ms.length) {
+      state.over = true;
+      if (inCheck(st.b, st.turn)) {
+        var w = st.turn === 0 ? '黑方' : '白方';
+        QP.status('将杀！' + w + '胜', st.turn === 0 ? 'black' : 'red');
+        QP.hint('将杀：' + w + '获胜。可以点「重新开始」再来一局，或换一个残局挑战。');
+      } else {
+        QP.status('逼和 · 和棋', 'warn');
+        QP.hint('逼和：轮到走棋的一方没有被将军却无子可动，本局和棋。');
+      }
+      return true;
+    }
+    var chk = inCheck(st.b, st.turn);
+    var who = st.turn === 0 ? '白方' : '黑方';
+    QP.status(who + '走棋' + (chk ? '（被将军）' : ''), st.turn === 0 ? 'red' : 'black');
+    if (chk) {
+      QP.hint(st.turn === 0 ? '白王被将军！必须应将：走王、吃掉将军的子或垫子。' : '黑王被将军！AI 正在想办法应将。');
+    } else if (state.mode === 'ai') {
+      QP.hint(st.turn === 0 ? '轮到你走。点自己的棋子选中，再点绿色落点。' : '轮到 AI 走棋。');
+    } else if (state.mode === 'pvp') {
+      QP.hint(who + '走棋，两人轮流在同一台设备上落子。');
+    }
+    return false;
+  }
+
+  function doMove(m) {
+    state.history.push(snap());
+    var cap = !!state.st.b[m.to] || !!m.ep;
+    state.st = applyMove(state.st, m);
+    if (cap) state.caps = (state.caps || 0) + 1;
+    state.last = [m.from, m.to];
+    state.count++;
+    state.sel = -1; state.targets = {};
+    updateMeta(); draw();
+    if (afterMove()) return;
+    maybeAI();
+  }
+
+  function maybeAI() {
+    if (state.over || state.mode === 'pvp' || state.st.turn !== 1) return;
+    state.thinking = true;
+    QP.status('AI 思考中…', 'warn');
+    setTimeout(function () {
+      if (state.over) { state.thinking = false; return; }
+      var m = chooseAI(state.st);
+      state.thinking = false;
+      if (!m) { afterMove(); return; }
+      doMove(m);
+    }, 60);
+  }
+
+  function newGame(presetIdx) {
+    if (state.mode === 'end') {
+      var pre = PRESETS[presetIdx == null ? state.preset : presetIdx];
+      state.preset = presetIdx == null ? state.preset : presetIdx;
+      state.st = newState(pre.fen);
+      QP.hint(pre.hint);
+    } else {
+      state.st = newState(START);
+      QP.hint(state.mode === 'ai' ? '你执白（下方），AI 执黑。点自己的棋子选中，再点绿色落点。兵到底线自动升变为后。'
+        : '真人对战：白方在下方、黑方在上方，两人轮流在同一台设备上走棋。');
+    }
+    state.sel = -1; state.targets = {}; state.last = null;
+    state.over = false; state.thinking = false; state.history = []; state.count = 0; state.caps = 0;
+    updateMeta(); draw();
+    QP.status('白方走棋', 'red');
+  }
+
+  cv.addEventListener('click', function (e) {
+    if (state.over || state.thinking) return;
+    if (state.mode !== 'pvp' && state.st.turn !== 0) return;
+    var i = QP.hitCell(cv, e, 8, 8, S, M);
+    if (i < 0) return;
+    if (state.targets[i]) { doMove(state.targets[i]); return; }
+    var p = state.st.b[i];
+    if (p && colorOf(p) === state.st.turn) {
+      state.sel = i; state.targets = {};
+      var lm = legalMoves(state.st);
+      lm.forEach(function (m) { if (m.from === i) state.targets[m.to] = m; });
+      draw();
+    } else {
+      state.sel = -1; state.targets = {}; draw();
+    }
+  });
+
+  QP.modes(function (mode) {
+    state.mode = mode;
+    if (mode === 'end') { state.preset = 0; QP.endList(PRESETS, pickEnd, 0); newGame(0); }
+    else newGame(state.preset);
+  });
+
+  function pickEnd(i) { state.preset = i; newGame(i); }
+
+  QP.$('restart').addEventListener('click', function () { newGame(state.preset); });
+
+  QP.$('undo').addEventListener('click', function () {
+    if (state.thinking) return;
+    var need = state.mode === 'pvp' ? 1 : 2;
+    for (var k = 0; k < need; k++) {
+      var h = state.history.pop();
+      if (!h) break;
+      state.st = h.st; state.last = h.last; state.count = h.count;
+      if (h.caps != null) state.caps = h.caps;
+    }
+    state.over = false; state.sel = -1; state.targets = {};
+    updateMeta(); draw(); afterMove();
+  });
+
+  QP.endList(PRESETS, pickEnd, 0);
+  setCanvas();
+  newGame(0);
+})();
+</script>
+</body>
+</html>

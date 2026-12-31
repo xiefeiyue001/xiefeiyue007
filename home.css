@@ -65,6 +65,14 @@ body.home .nav a.cur { color: #fff; background: linear-gradient(135deg, #347f6c,
 .cs-gm { background: linear-gradient(115deg, #f1f7fd 0%, #e4eefb 54%, #d7e6f8 100%); }
 .cs-go { background: linear-gradient(115deg, #f8f6ef 0%, #eeeade 54%, #e4ded1 100%); }
 .cs-ck { background: linear-gradient(115deg, #f8f2fd 0%, #ece4fb 54%, #e1d7f7 100%); }
+.cs-chess { background: linear-gradient(115deg, #eef4ff 0%, #dfe9fb 54%, #cbdaf6 100%); }
+.cs-rv { background: linear-gradient(115deg, #eef7f3 0%, #dcefe7 54%, #c9e5da 100%); }
+.cs-c4 { background: linear-gradient(115deg, #edf6fa 0%, #dcedf6 54%, #c8e2ef 100%); }
+.cs-jg { background: linear-gradient(115deg, #f6f8ea 0%, #e9efd3 54%, #dbe5c0 100%); }
+.cs-dr { background: linear-gradient(115deg, #fbf3e8 0%, #f2e3cd 54%, #e8d4b8 100%); }
+.cs-mo { background: linear-gradient(115deg, #fbf7ee 0%, #f2ecdd 54%, #e8e0cd 100%); }
+.cs-ff { background: linear-gradient(115deg, #f3f6fd 0%, #e6ecfa 54%, #d6e0f6 100%); }
+.cs-ttt { background: linear-gradient(115deg, #fdf4f1 0%, #f9e7e0 54%, #f3d8ce 100%); }
 
 .cs-arrow {
   position: absolute; top: 50%; transform: translateY(-50%); z-index: 6;
@@ -91,6 +99,7 @@ body.home .nav a.cur { color: #fff; background: linear-gradient(135deg, #347f6c,
 
 /* ---------- 卡片 ---------- */
 body.home .hub-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+@media (min-width: 1040px) { body.home .hub-grid { grid-template-columns: repeat(3, 1fr); } }
 @media (max-width: 760px) { body.home .hub-grid { grid-template-columns: 1fr; } }
 
 body.home .game-card {

@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>井字棋 · 棋谱</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="index.html"><span class="brand-mark">棋</span>棋谱</a>
+    <nav class="nav">
+      <a href="index.html">首页</a>
+      <a href="xiangqi.html">象棋</a>
+      <a href="gomoku.html">五子棋</a>
+      <a href="go.html">围棋</a>
+      <a href="checkers.html">跳棋</a>
+      <a href="chess.html">国际象棋</a>
+      <a href="reversi.html">黑白棋</a>
+      <a href="connect4.html">四子棋</a>
+      <a href="jungle.html">斗兽棋</a>
+      <a href="draughts.html">国际跳棋</a>
+      <a href="morris.html">成三棋</a>
+      <a href="flying.html">飞行棋</a>
+      <a href="tictactoe.html" class="cur">井字棋</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="page-head">
+    <h1>井字棋</h1>
+    <p>三乘三方格，红叉先手、蓝圈后手。横、竖、斜任意方向先连成三个自己的符号即获胜，九格填满未分胜负为和棋。</p>
+  </div>
+
+  <div class="layout">
+    <div class="card board-holder">
+      <canvas id="board"></canvas>
+    </div>
+
+    <aside class="card">
+      <div class="panel-block">
+        <div class="panel-title">对局方式</div>
+        <div class="modes three">
+          <button class="mode-btn active" data-mode="ai">人机对弈</button>
+          <button class="mode-btn" data-mode="pvp">真人对战</button>
+          <button class="mode-btn" data-mode="end">残局对战</button>
+        </div>
+        <div id="endPick" style="display:none;margin-top:10px;">
+          <div class="panel-title" style="margin-bottom:8px;">选择残局</div>
+          <div class="modes three" id="endList"></div>
+        </div>
+      </div>
+
+      <div class="panel-block">
+        <div class="status-box"><span class="dot red" id="turnDot"></span><span id="status">红叉（✗）走棋</span></div>
+        <div class="btn-row" style="margin-top:12px;">
+          <button class="btn btn-primary" id="restart">重新开始</button>
+          <button class="btn btn-ghost" id="undo">悔一步</button>
+        </div>
+      </div>
+
+      <div class="panel-block">
+        <div class="meta-row"><span>回合</span><b id="moves">0</b></div>
+        <div class="meta-row"><span>✗ / ○ 盘面</span><b id="alive">0 / 0</b></div>
+        <div class="meta-row"><span>上一步</span><b id="lastMove">—</b></div>
+      </div>
+
+      <div class="panel-block">
+        <div class="hint" id="hint">你执红叉（✗）先行，AI 执蓝圈（○）。点空格落子，横竖斜连成三子者胜，人机模式下 AI 不会犯错，能下成和棋就算赢。</div>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<script src="qp-ui.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  var S = 136, M = 24, W = 3 * S + 2 * M, H = W;
+  var cv = QP.$('board'), ctx = cv.getContext('2d');
+  cv._w = W;
+
+  function setCanvas() {
+    var dpr = window.devicePixelRatio || 1;
+    cv.width = W * dpr; cv.height = H * dpr;
+    cv.style.width = W + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  var LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+  var POS_NAME = ['左上', '上中', '右上', '左中', '中心', '右中', '左下', '下中', '右下'];
+
+  function parseRows(rows) {
+    var b = [];
+    rows.forEach(function (row) {
+      for (var c = 0; c < 3; c++) {
+        var ch = row[c] || '.';
+        b.push(ch === 'X' ? 1 : ch === 'O' ? 2 : 0);
+      }
+    });
+    return b;
+  }
+
+  var PRESETS = [
+    { name: '一步成三', hint: '红叉先走。左上、上中已经连成两子，补上右上就能立刻获胜。',
+      rows: ['XX.', '.O.', '...'] },
+    { name: '防守反击', hint: '红叉先走。蓝圈在上边已经两子连线，必须先把右上堵住，再找机会反攻。',
+      rows: ['OO.', '.X.', '..X'] },
+    { name: '双线杀', hint: '红叉先走。找到一步能同时制造两个「两子连线」的落点（左下），蓝圈就防不住了。',
+      rows: ['O..', '.XO', '..X'] }
+  ];
+
+  function terminal(b) {
+    for (var i = 0; i < 8; i++) {
+      var L = LINES[i];
+      if (b[L[0]] && b[L[0]] === b[L[1]] && b[L[0]] === b[L[2]]) return { p: b[L[0]], line: L };
+    }
+    if (b.every(function (v) { return v !== 0; })) return { p: 0 };
+    return null;
+  }
+
+  function minimax(b, turn, me, depth) {
+    var t = terminal(b);
+    if (t) { if (t.p === 0) return 0; return t.p === me ? (10 - depth) : (depth - 10); }
+    var bestSc = turn === me ? -Infinity : Infinity;
+    for (var i = 0; i < 9; i++) {
+      if (b[i]) continue;
+      b[i] = turn;
+      var sc = minimax(b, 3 - turn, me, depth + 1);
+      b[i] = 0;
+      if (turn === me) { if (sc > bestSc) bestSc = sc; }
+      else { if (sc < bestSc) bestSc = sc; }
+    }
+    return bestSc;
+  }
+
+  function chooseAI(b, me) {
+    var bi = -1, bs = -Infinity;
+    for (var i = 0; i < 9; i++) {
+      if (b[i]) continue;
+      b[i] = me;
+      var sc = minimax(b, 3 - me, me, 1) + Math.random() * 0.01;
+      b[i] = 0;
+      if (sc > bs) { bs = sc; bi = i; }
+    }
+    return bi;
+  }
+
+  /* ---------- 状态 ---------- */
+  var state = { b: null, turn: 1, mode: 'ai', preset: 0, last: null, moves: 0, win: null, over: false, thinking: false, history: [] };
+
+  function snap() { return { b: state.b, turn: state.turn, moves: state.moves, last: state.last, win: state.win }; }
+
+  function updateMeta() {
+    var x = 0, o = 0;
+    state.b.forEach(function (v) { if (v === 1) x++; else if (v === 2) o++; });
+    QP.meta('moves', state.moves);
+    QP.meta('alive', x + ' / ' + o);
+    QP.meta('lastMove', state.last != null ? POS_NAME[state.last] : '—');
+  }
+
+  function drawMark(v, cell) {
+    var x = M + (cell % 3) * S, y = M + ((cell / 3) | 0) * S, cx = x + S / 2, cy = y + S / 2, r = S * 0.29;
+    ctx.lineCap = 'round'; ctx.lineWidth = 11;
+    if (v === 1) {
+      ctx.strokeStyle = '#d24a41';
+      ctx.beginPath(); ctx.moveTo(cx - r, cy - r); ctx.lineTo(cx + r, cy + r); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx + r, cy - r); ctx.lineTo(cx - r, cy + r); ctx.stroke();
+    } else {
+      ctx.strokeStyle = '#3f8fb0';
+      ctx.beginPath(); ctx.arc(cx, cy, r * 0.95, 0, Math.PI * 2); ctx.stroke();
+    }
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = '#fbf6ea';
+    ctx.fillRect(0, 0, W, H);
+    /* 网格 */
+    ctx.strokeStyle = '#c7b491'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+    for (var k = 1; k <= 2; k++) {
+      ctx.beginPath(); ctx.moveTo(M + k * S, M + 12); ctx.lineTo(M + k * S, M + 3 * S - 12); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(M + 12, M + k * S); ctx.lineTo(M + 3 * S - 12, M + k * S); ctx.stroke();
+    }
+    if (state.last != null) {
+      ctx.fillStyle = 'rgba(255,205,90,.32)';
+      ctx.fillRect(M + (state.last % 3) * S + 6, M + ((state.last / 3) | 0) * S + 6, S - 12, S - 12);
+    }
+    for (var i = 0; i < 9; i++) if (state.b[i]) drawMark(state.b[i], i);
+    if (state.win && state.win.line) {
+      var L = state.win.line;
+      var a = [M + (L[0] % 3) * S + S / 2, M + ((L[0] / 3) | 0) * S + S / 2];
+      var c = [M + (L[2] % 3) * S + S / 2, M + ((L[2] / 3) | 0) * S + S / 2];
+      ctx.strokeStyle = 'rgba(47,127,110,.85)'; ctx.lineWidth = 7; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(c[0], c[1]); ctx.stroke();
+    }
+    ctx.strokeStyle = 'rgba(138,106,69,.45)'; ctx.lineWidth = 3;
+    ctx.strokeRect(M - 6, M - 6, 3 * S + 12, 3 * S + 12);
+  }
+
+  function setStatus() {
+    if (state.over) return;
+    if (state.mode !== 'pvp' && state.turn === 2) { QP.status('AI 思考中…', 'warn'); return; }
+    QP.status(state.turn === 1 ? '红叉（✗）走棋' : '蓝圈（○）走棋', state.turn === 1 ? 'red' : 'warn');
+  }
+
+  function finish(t) {
+    state.over = true;
+    state.win = t;
+    if (t.p === 1) { QP.status('红叉（✗）获胜！', 'red'); QP.hint('红叉连成一线，本局获胜。点「重新开始」再来一局。'); }
+    else if (t.p === 2) { QP.status('蓝圈（○）获胜！', 'warn'); QP.hint('蓝圈连成一线，本局结束。点「重新开始」再来一局。'); }
+    else { QP.status('和棋 · 棋盘已满', 'warn'); QP.hint('九格填满，双方都没有连成一线，本局和棋。'); }
+  }
+
+  function doMove(i) {
+    state.history.push(snap());
+    state.b[i] = state.turn;
+    state.last = i;
+    state.moves++;
+    var t = terminal(state.b);
+    if (t) { finish(t); draw(); updateMeta(); return; }
+    state.turn = 3 - state.turn;
+    draw(); updateMeta(); setStatus();
+    maybeAI();
+  }
+
+  function maybeAI() {
+    if (state.over || state.mode === 'pvp' || state.turn !== 2) return;
+    state.thinking = true;
+    QP.status('AI 思考中…', 'warn');
+    setTimeout(function () {
+      state.thinking = false;
+      if (state.over) return;
+      var b = state.b.slice();
+      var i = chooseAI(b, 2);
+      if (i >= 0) doMove(i);
+    }, 220);
+  }
+
+  function newGame(presetIdx) {
+    if (state.mode === 'end') {
+      var pre = PRESETS[presetIdx == null ? state.preset : presetIdx];
+      state.preset = presetIdx == null ? state.preset : presetIdx;
+      state.b = parseRows(pre.rows);
+      QP.hint(pre.hint);
+    } else {
+      state.b = new Array(9).fill(0);
+      QP.hint(state.mode === 'ai' ? '你执红叉（✗）先行，AI 执蓝圈（○）。点空格落子，横竖斜连成三子者胜。'
+        : '真人对战：红叉先手、蓝圈后手，两人轮流在同一台设备上点格落子。');
+    }
+    state.turn = 1; state.last = null; state.moves = 0; state.win = null;
+    state.over = false; state.thinking = false; state.history = [];
+    draw(); updateMeta(); setStatus();
+  }
+
+  cv.addEventListener('click', function (e) {
+    if (state.over || state.thinking) return;
+    if (state.mode !== 'pvp' && state.turn !== 1) return;
+    var i = QP.hitCell(cv, e, 3, 3, S, M);
+    if (i < 0 || state.b[i]) return;
+    doMove(i);
+  });
+
+  QP.modes(function (mode) {
+    state.mode = mode;
+    if (mode === 'end') { state.preset = 0; QP.endList(PRESETS, pickEnd, 0); newGame(0); }
+    else newGame(state.preset);
+  });
+
+  function pickEnd(i) { state.preset = i; newGame(i); }
+
+  QP.$('restart').addEventListener('click', function () { newGame(state.preset); });
+
+  QP.$('undo').addEventListener('click', function () {
+    if (state.thinking) return;
+    var need = state.mode === 'pvp' ? 1 : 2;
+    for (var k = 0; k < need; k++) {
+      var h = state.history.pop();
+      if (!h) break;
+      state.b = h.b; state.turn = h.turn; state.moves = h.moves; state.last = h.last; state.win = h.win;
+    }
+    state.over = !!state.win;
+    draw(); updateMeta(); setStatus();
+  });
+
+  QP.endList(PRESETS, pickEnd, 0);
+  setCanvas();
+  newGame(0);
+})();
+</script>
+</body>
+</html>
